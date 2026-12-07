@@ -1,0 +1,62 @@
+[
+  {
+    "seed": 42,
+    "cartridge_size_kb": 72.0,
+    "in_context_tokens": 200,
+    "zero_shot": {
+      "accuracy": 0.0,
+      "avg_prefill_ms": 39.61,
+      "peak_vram_mb": 599.71
+    },
+    "in_context_40": {
+      "accuracy": 0.025,
+      "avg_prefill_ms": 48.76,
+      "peak_vram_mb": 599.91
+    },
+    "single_cart_a": {
+      "accuracy": 0.05,
+      "avg_prefill_ms": 39.59,
+      "peak_vram_mb": 599.71
+    },
+    "single_cart_b": {
+      "accuracy": 0.0,
+      "avg_prefill_ms": 39.41,
+      "peak_vram_mb": 599.71
+    },
+    "merged_cart_ab": {
+      "accuracy": 0.025,
+      "avg_prefill_ms": 39.37,
+      "peak_vram_mb": 599.71
+    }
+  },
+  {
+    "seed": 1337,
+    "cartridge_size_kb": 72.0,
+    "in_context_tokens": 200,
+    "zero_shot": {
+      "accuracy": 0.025,
+      "avg_prefill_ms": 40.69,
+      "peak_vram_mb": 599.71
+    },
+    "in_context_40": {
+      "accuracy": 0.025,
+      "avg_prefill_ms": 49.1,
+      "peak_vram_mb": 599.91
+    },
+    "single_cart_a": {
+      "accuracy": 0.05,
+      "avg_prefill_ms": 39.36,
+      "peak_vram_mb": 599.71
+    },
+    "single_cart_b": {
+      "accuracy": 0.0,
+      "avg_prefill_ms": 39.43,
+      "peak_vram_mb": 599.71
+    },
+    "merged_cart_ab": {
+      "accuracy": 0.025,
+      "avg_prefill_ms": 39.26,
+      "peak_vram_mb": 599.71
+    }
+  }
+]

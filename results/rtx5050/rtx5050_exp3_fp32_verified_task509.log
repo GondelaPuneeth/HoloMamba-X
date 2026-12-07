@@ -1,0 +1,83 @@
+scripts/diag_fp32_exp3.py:39: UserWarning: expandable_segments not supported on this platform (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\c10/cuda/CUDAAllocatorConfig.h:39.)
+  toks_a = torch.tensor([doc_ids_a], dtype=torch.long, device=DEVICE)
+GPU: NVIDIA GeForce RTX 5050 Laptop GPU (cc=12.0, 7.93 GB) | GPUs=1 | PyTorch 2.11.0+cu128 | AMP=torch.bfloat16 | GradScaler=False
+CONFIG: {
+  "seeds": [
+    42,
+    1337
+  ],
+  "vocab_size": 50257,
+  "swa_window_size": 128,
+  "mqar_train_steps": 1200,
+  "mqar_warmup_steps": 100,
+  "mqar_batch_size": 16,
+  "mqar_lr": 0.001,
+  "mqar_eval_seq_lens": [
+    512,
+    1024,
+    2048,
+    4096
+  ],
+  "mqar_eval_kv_pairs": [
+    16,
+    32,
+    64,
+    128
+  ],
+  "mqar_eval_batches": 10,
+  "mqar_overwrite_seq_len": 2048,
+  "mqar_overwrite_kv": 32,
+  "lm_dataset": "roneneldan/TinyStories",
+  "lm_seq_len": 512,
+  "lm_batch_size": 8,
+  "lm_grad_accum": 4,
+  "lm_train_steps": 1500,
+  "lm_passkey_mix_prob": 0.15,
+  "lm_val_batches": 32,
+  "lm_lr": 0.0006,
+  "passkey_lengths": [
+    512,
+    1024,
+    2048,
+    4096,
+    8192
+  ],
+  "passkey_depths": [
+    0.1,
+    0.3,
+    0.5,
+    0.7,
+    0.9
+  ],
+  "passkey_trials": 5,
+  "eff_batch_size": 4,
+  "eff_lengths": [
+    512,
+    1024,
+    2048,
+    4096,
+    8192
+  ],
+  "eff_prefill_chunk": 512,
+  "eff_decode_tokens": 32,
+  "cartridge_facts_per_set": 20,
+  "cartridge_ft_steps": 350,
+  "cartridge_ft_batch_size": 16
+}
+Core HoloMamba-X v3 modules & Holographic Cartridge Engine loaded.
+[fp32_s1337] step   1/350 (K=20) | lr=1.40e-04 | loss=11.794 | tr_acc=0.0% | 10.8s
+[fp32_s1337] step  25/350 (K=20) | lr=3.50e-03 | loss=10.411 | tr_acc=0.0% | 47.4s
+[fp32_s1337] step  50/350 (K=20) | lr=3.45e-03 | loss=8.235 | tr_acc=15.0% | 84.4s
+[fp32_s1337] step 100/350 (K=40) | lr=3.08e-03 | loss=5.517 | tr_acc=22.5% | 150.1s
+[fp32_s1337] step 150/350 (K=40) | lr=2.43e-03 | loss=3.849 | tr_acc=41.9% | 245.3s
+[fp32_s1337] step 200/350 (K=40) | lr=1.64e-03 | loss=1.980 | tr_acc=69.4% | 333.7s
+[fp32_s1337] step 250/350 (K=40) | lr=8.93e-04 | loss=1.177 | tr_acc=78.1% | 428.8s
+[fp32_s1337] step 300/350 (K=40) | lr=3.65e-04 | loss=0.788 | tr_acc=82.5% | 531.2s
+[fp32_s1337] step 350/350 (K=40) | lr=1.75e-04 | loss=0.869 | tr_acc=86.3% | 635.4s
+
+=== UNSEEN EVAL (seed=1337, FP32, Cart=72.00 KB) ===
+Zero-Shot       : acc=  0.0% | 280.12 ms
+In-Context 40   : acc= 82.5% | 321.26 ms
+Single Cart A   : acc=100.0% | 241.34 ms
+Single Cart B   : acc=100.0% | 259.07 ms
+Merged A+B      : acc= 85.0% | 253.35 ms

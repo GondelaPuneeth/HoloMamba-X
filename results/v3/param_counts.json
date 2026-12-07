@@ -1,0 +1,6 @@
+{
+  "A_Transformer": 25455104,
+  "B_PureMamba2_SWA": 24984704,
+  "C_HoloMamba_NoDecay": 25133136,
+  "D_HoloMamba_Decay": 25182480
+}

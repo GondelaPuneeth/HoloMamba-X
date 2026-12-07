@@ -1,0 +1,32 @@
+[
+  {
+    "seed": 1337,
+    "cartridge_size_kb": 72.0,
+    "in_context_tokens": 120,
+    "zero_shot": {
+      "accuracy": 0.0,
+      "avg_prefill_ms": 37.03,
+      "peak_vram_mb": 186.31
+    },
+    "in_context_40": {
+      "accuracy": 0.375,
+      "avg_prefill_ms": 47.47,
+      "peak_vram_mb": 186.42
+    },
+    "single_cart_a": {
+      "accuracy": 0.5,
+      "avg_prefill_ms": 36.04,
+      "peak_vram_mb": 186.31
+    },
+    "single_cart_b": {
+      "accuracy": 0.3,
+      "avg_prefill_ms": 36.1,
+      "peak_vram_mb": 186.31
+    },
+    "merged_cart_ab": {
+      "accuracy": 0.35,
+      "avg_prefill_ms": 37.17,
+      "peak_vram_mb": 186.31
+    }
+  }
+]

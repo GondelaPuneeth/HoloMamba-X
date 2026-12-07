@@ -1,0 +1,24 @@
+# Environments & caches
+.venv*
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Model weights, binaries & archives
+*.pt
+*.pth
+*.bin
+*.bitnet
+*.safetensors
+*.ckpt
+*.zip
+
+# Secrets & local state
+.env
+.env.*
+*.db
+.DS_Store
+Thumbs.db

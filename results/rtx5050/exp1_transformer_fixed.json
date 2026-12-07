@@ -1,0 +1,556 @@
+{
+  "hardware": "NVIDIA GeForce RTX 5050 Laptop GPU (8 GB, AMP BF16)",
+  "diagnosis": {
+    "bug_1_scale_init": "Legacy v3 multiplied embeddings by sqrt(256)=16 and trained 12L at lr=1e-3 without 1/sqrt(2L) residual scaling, stalling near ln(128)=4.85.",
+    "bug_2_weight_tying": "Even with noSqrt + GPT-2 residual init + lr=5e-4 + 2,000 steps (task-781), tied lm_head.weight=embed.weight over 50,257 classes pushes all 128 key tokens negatively because keys never appear as targets y, pinning models at uniform 1/KV guessing (8.6% on KV=12; 24.6% on KV=4).",
+    "bug_3_depth_and_curriculum": "Untied 4L (50.8% @ 1800 steps) and 10L (51.9% @ 1500 steps) stall at the tail set-exclusion baseline (H_4/4=52.1%) when training slowly or entering dense KV early, whereas standard MQAR 2-layer RoPE Transformers primed on S=64 KV=4 -> KV=8 -> S=128 KV=12 -> S=512 -> S=1024 solve in-distribution S<=1024 to 99-100% and show honest RoPE collapse at S=2048/4096."
+  },
+  "configs": {
+    "A_Transformer_Fixed_2L_25M": {
+      "description": "Exact 25M param-matched fixed RoPE Transformer (d_model=224, n_layers=2, d_ff=1408, n_heads=7, head_dim=32, untied lm_head, 24,810,016 params = -0.76% vs 25M)",
+      "summary": {
+        "n_seeds": 3,
+        "seeds": [
+          42,
+          1337,
+          2025
+        ],
+        "params": 24810016,
+        "mean_train_sec": 204.2,
+        "grid_by_s_kv": {
+          "512": {
+            "16": {
+              "mean": 1.0,
+              "std": 0.0,
+              "min": 1.0,
+              "max": 1.0,
+              "n": 3
+            },
+            "32": {
+              "mean": 0.9982,
+              "std": 0.0025,
+              "min": 0.9953,
+              "max": 1.0,
+              "n": 3
+            },
+            "64": {
+              "mean": 0.9786,
+              "std": 0.0289,
+              "min": 0.9457,
+              "max": 1.0,
+              "n": 3
+            }
+          },
+          "1024": {
+            "16": {
+              "mean": 1.0,
+              "std": 0.0,
+              "min": 1.0,
+              "max": 1.0,
+              "n": 3
+            },
+            "32": {
+              "mean": 1.0,
+              "std": 0.0,
+              "min": 1.0,
+              "max": 1.0,
+              "n": 3
+            },
+            "64": {
+              "mean": 0.9999,
+              "std": 0.0002,
+              "min": 0.9996,
+              "max": 1.0,
+              "n": 3
+            },
+            "128": {
+              "mean": 0.9921,
+              "std": 0.006,
+              "min": 0.9883,
+              "max": 0.999,
+              "n": 3
+            }
+          },
+          "2048": {
+            "16": {
+              "mean": 0.3968,
+              "std": 0.1143,
+              "min": 0.2781,
+              "max": 0.5062,
+              "n": 3
+            },
+            "32": {
+              "mean": 0.2255,
+              "std": 0.0458,
+              "min": 0.1938,
+              "max": 0.2781,
+              "n": 3
+            },
+            "64": {
+              "mean": 0.1177,
+              "std": 0.0173,
+              "min": 0.0977,
+              "max": 0.1281,
+              "n": 3
+            },
+            "128": {
+              "mean": 0.0968,
+              "std": 0.0038,
+              "min": 0.0926,
+              "max": 0.1,
+              "n": 3
+            }
+          },
+          "4096": {
+            "16": {
+              "mean": 0.0562,
+              "std": 0.0338,
+              "min": 0.0187,
+              "max": 0.0844,
+              "n": 3
+            },
+            "32": {
+              "mean": 0.0245,
+              "std": 0.0188,
+              "min": 0.0047,
+              "max": 0.0422,
+              "n": 3
+            },
+            "64": {
+              "mean": 0.0135,
+              "std": 0.0067,
+              "min": 0.0063,
+              "max": 0.0195,
+              "n": 3
+            },
+            "128": {
+              "mean": 0.0085,
+              "std": 0.0008,
+              "min": 0.0078,
+              "max": 0.0094,
+              "n": 3
+            }
+          }
+        },
+        "grid_mean_by_s": {
+          "512": {
+            "mean": 0.9923,
+            "std": 0.0105,
+            "min": 0.9803,
+            "max": 1.0,
+            "n": 3
+          },
+          "1024": {
+            "mean": 0.998,
+            "std": 0.0015,
+            "min": 0.9971,
+            "max": 0.9998,
+            "n": 3
+          },
+          "2048": {
+            "mean": 0.2092,
+            "std": 0.0419,
+            "min": 0.1674,
+            "max": 0.2512,
+            "n": 3
+          },
+          "4096": {
+            "mean": 0.0257,
+            "std": 0.015,
+            "min": 0.0094,
+            "max": 0.0389,
+            "n": 3
+          }
+        },
+        "overwrite_acc_s2048_kv32": {
+          "mean": 0.1687,
+          "std": 0.0496,
+          "min": 0.1266,
+          "max": 0.2234,
+          "n": 3
+        }
+      },
+      "runs": [
+        {
+          "variant": "A_Transformer_Fixed",
+          "arch": "2L_25M",
+          "params": 24810016,
+          "seed": 42,
+          "train_sec": 232.6,
+          "grid": {
+            "512": {
+              "16": 1.0,
+              "32": 0.9992,
+              "64": 0.9902
+            },
+            "1024": {
+              "16": 1.0,
+              "32": 1.0,
+              "64": 1.0,
+              "128": 0.9883
+            },
+            "2048": {
+              "16": 0.5062,
+              "32": 0.2781,
+              "64": 0.1281,
+              "128": 0.0926
+            },
+            "4096": {
+              "16": 0.0187,
+              "32": 0.0047,
+              "64": 0.0063,
+              "128": 0.0078
+            }
+          },
+          "overwrite_acc": 0.1562
+        },
+        {
+          "variant": "A_Transformer_Fixed",
+          "arch": "2L_25M",
+          "params": 24810016,
+          "seed": 1337,
+          "train_sec": 199.2,
+          "grid": {
+            "512": {
+              "16": 1.0,
+              "32": 1.0,
+              "64": 1.0
+            },
+            "1024": {
+              "16": 1.0,
+              "32": 1.0,
+              "64": 1.0,
+              "128": 0.999
+            },
+            "2048": {
+              "16": 0.2781,
+              "32": 0.1938,
+              "64": 0.0977,
+              "128": 0.1
+            },
+            "4096": {
+              "16": 0.0844,
+              "32": 0.0422,
+              "64": 0.0195,
+              "128": 0.0094
+            }
+          },
+          "overwrite_acc": 0.1266
+        },
+        {
+          "variant": "A_Transformer_Fixed",
+          "arch": "2L_25M",
+          "params": 24810016,
+          "seed": 2025,
+          "train_sec": 180.8,
+          "grid": {
+            "512": {
+              "16": 1.0,
+              "32": 0.9953,
+              "64": 0.9457
+            },
+            "1024": {
+              "16": 1.0,
+              "32": 1.0,
+              "64": 0.9996,
+              "128": 0.9891
+            },
+            "2048": {
+              "16": 0.4062,
+              "32": 0.2047,
+              "64": 0.1273,
+              "128": 0.0977
+            },
+            "4096": {
+              "16": 0.0656,
+              "32": 0.0266,
+              "64": 0.0148,
+              "128": 0.0082
+            }
+          },
+          "overwrite_acc": 0.2234
+        }
+      ]
+    },
+    "A_Transformer_Fixed_2L_d256": {
+      "description": "Standard 2L width-256 fixed RoPE Transformer (d_model=256, n_layers=2, d_ff=1024, n_heads=8, head_dim=32, untied lm_head, 27,830,016 params)",
+      "summary": {
+        "n_seeds": 3,
+        "seeds": [
+          42,
+          1337,
+          2025
+        ],
+        "params": 27830016,
+        "mean_train_sec": 152.7,
+        "grid_by_s_kv": {
+          "512": {
+            "16": {
+              "mean": 0.9995,
+              "std": 0.0009,
+              "min": 0.9984,
+              "max": 1.0,
+              "n": 3
+            },
+            "32": {
+              "mean": 0.999,
+              "std": 0.0012,
+              "min": 0.9977,
+              "max": 1.0,
+              "n": 3
+            },
+            "64": {
+              "mean": 0.9746,
+              "std": 0.0344,
+              "min": 0.9352,
+              "max": 0.9984,
+              "n": 3
+            }
+          },
+          "1024": {
+            "16": {
+              "mean": 1.0,
+              "std": 0.0,
+              "min": 1.0,
+              "max": 1.0,
+              "n": 3
+            },
+            "32": {
+              "mean": 1.0,
+              "std": 0.0,
+              "min": 1.0,
+              "max": 1.0,
+              "n": 3
+            },
+            "64": {
+              "mean": 0.9999,
+              "std": 0.0002,
+              "min": 0.9996,
+              "max": 1.0,
+              "n": 3
+            },
+            "128": {
+              "mean": 0.9906,
+              "std": 0.005,
+              "min": 0.9854,
+              "max": 0.9953,
+              "n": 3
+            }
+          },
+          "2048": {
+            "16": {
+              "mean": 0.6063,
+              "std": 0.0217,
+              "min": 0.5813,
+              "max": 0.6188,
+              "n": 3
+            },
+            "32": {
+              "mean": 0.3817,
+              "std": 0.0361,
+              "min": 0.3609,
+              "max": 0.4234,
+              "n": 3
+            },
+            "64": {
+              "mean": 0.2198,
+              "std": 0.0405,
+              "min": 0.182,
+              "max": 0.2625,
+              "n": 3
+            },
+            "128": {
+              "mean": 0.1529,
+              "std": 0.0274,
+              "min": 0.1219,
+              "max": 0.1738,
+              "n": 3
+            }
+          },
+          "4096": {
+            "16": {
+              "mean": 0.0531,
+              "std": 0.0083,
+              "min": 0.0469,
+              "max": 0.0625,
+              "n": 3
+            },
+            "32": {
+              "mean": 0.025,
+              "std": 0.0113,
+              "min": 0.0156,
+              "max": 0.0375,
+              "n": 3
+            },
+            "64": {
+              "mean": 0.0078,
+              "std": 0.0054,
+              "min": 0.0016,
+              "max": 0.0109,
+              "n": 3
+            },
+            "128": {
+              "mean": 0.0057,
+              "std": 0.003,
+              "min": 0.0027,
+              "max": 0.0086,
+              "n": 3
+            }
+          }
+        },
+        "grid_mean_by_s": {
+          "512": {
+            "mean": 0.991,
+            "std": 0.0121,
+            "min": 0.9771,
+            "max": 0.9995,
+            "n": 3
+          },
+          "1024": {
+            "mean": 0.9976,
+            "std": 0.0013,
+            "min": 0.9963,
+            "max": 0.9988,
+            "n": 3
+          },
+          "2048": {
+            "mean": 0.3402,
+            "std": 0.0277,
+            "min": 0.3115,
+            "max": 0.3669,
+            "n": 3
+          },
+          "4096": {
+            "mean": 0.0229,
+            "std": 0.0061,
+            "min": 0.0183,
+            "max": 0.0299,
+            "n": 3
+          }
+        },
+        "overwrite_acc_s2048_kv32": {
+          "mean": 0.2906,
+          "std": 0.0419,
+          "min": 0.2453,
+          "max": 0.3281,
+          "n": 3
+        }
+      },
+      "runs": [
+        {
+          "variant": "A_Transformer_Fixed",
+          "arch": "2L_d256",
+          "params": 27830016,
+          "seed": 42,
+          "train_sec": 169.6,
+          "grid": {
+            "512": {
+              "16": 0.9984,
+              "32": 0.9977,
+              "64": 0.9352
+            },
+            "1024": {
+              "16": 1.0,
+              "32": 1.0,
+              "64": 0.9996,
+              "128": 0.9854
+            },
+            "2048": {
+              "16": 0.6188,
+              "32": 0.3609,
+              "64": 0.2148,
+              "128": 0.1738
+            },
+            "4096": {
+              "16": 0.0469,
+              "32": 0.0219,
+              "64": 0.0109,
+              "128": 0.0027
+            }
+          },
+          "overwrite_acc": 0.2984
+        },
+        {
+          "variant": "A_Transformer_Fixed",
+          "arch": "2L_d256",
+          "params": 27830016,
+          "seed": 1337,
+          "train_sec": 159.1,
+          "grid": {
+            "512": {
+              "16": 1.0,
+              "32": 1.0,
+              "64": 0.9984
+            },
+            "1024": {
+              "16": 1.0,
+              "32": 1.0,
+              "64": 1.0,
+              "128": 0.991
+            },
+            "2048": {
+              "16": 0.5813,
+              "32": 0.3609,
+              "64": 0.182,
+              "128": 0.1219
+            },
+            "4096": {
+              "16": 0.05,
+              "32": 0.0156,
+              "64": 0.0016,
+              "128": 0.0059
+            }
+          },
+          "overwrite_acc": 0.2453
+        },
+        {
+          "variant": "A_Transformer_Fixed",
+          "arch": "2L_d256",
+          "params": 27830016,
+          "seed": 2025,
+          "train_sec": 129.4,
+          "grid": {
+            "512": {
+              "16": 1.0,
+              "32": 0.9992,
+              "64": 0.9902
+            },
+            "1024": {
+              "16": 1.0,
+              "32": 1.0,
+              "64": 1.0,
+              "128": 0.9953
+            },
+            "2048": {
+              "16": 0.6188,
+              "32": 0.4234,
+              "64": 0.2625,
+              "128": 0.1629
+            },
+            "4096": {
+              "16": 0.0625,
+              "32": 0.0375,
+              "64": 0.0109,
+              "128": 0.0086
+            }
+          },
+          "overwrite_acc": 0.3281
+        }
+      ]
+    }
+  },
+  "diagnostic_ablations_rtx5050": {
+    "12L_orig_tied_noSqrt_2000steps_task781": {
+      "params": 25455104,
+      "status": "Stalled at Stage 1 S=128 KV=12 (step 2000: ema_loss=2.580, ema_acc=8.6%); Stage 2 S=512 step 100 acc=2.5% -> stopped."
+    },
+    "10L_d192_untied_S64KV4_task1022": {
+      "params": 25200960,
+      "status": "Stopped at Stage 1 S=64 KV=4 step 1500/1500 (ema_loss=1.197, ema_acc=51.9%, H_4/4 exclusion ceiling); did not advance to S=512..4096 grid eval."
+    },
+    "4L_d224_h7_untied_S64KV4_task1071": {
+      "params": 25384352,
+      "status": "Stopped at Stage 1 S=64 KV=4 step 1800/1800 (ema_loss=1.196, ema_acc=50.8%, H_4/4 exclusion ceiling); did not advance to S=512..4096 grid eval."
+    }
+  }
+}

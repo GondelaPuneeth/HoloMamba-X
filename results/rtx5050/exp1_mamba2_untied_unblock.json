@@ -1,0 +1,1740 @@
+{
+  "hardware": "NVIDIA GeForce RTX 5050 Laptop GPU (8 GB, AMP BF16)",
+  "protocol": "Exact A* (A_Transformer_Fixed) optimizer, residual scaling, untied sliced lm_head, and 5-stage curriculum",
+  "config": {
+    "archs": "B_untied_2L_25M,B_untied_8L_25M",
+    "seeds": "42,1337,2025",
+    "lr": 0.0005,
+    "bs": 32,
+    "wd": 0.0,
+    "warmup": 40,
+    "s64_kv4_steps": 1600,
+    "s512_steps": 600,
+    "s1024_steps": 600,
+    "advance_patience": 40,
+    "resume": true,
+    "self_check_only": false
+  },
+  "arch_specs": {
+    "B_untied_8L_25M": {
+      "n_layers": 8,
+      "d_model": 192,
+      "n_heads": 8,
+      "d_ff": 704,
+      "swa_pattern": "every_4",
+      "swa_layers": [
+        3,
+        7
+      ],
+      "swa_window_size": 128,
+      "d_state": 16,
+      "d_conv": 4,
+      "expand": 2,
+      "description": "8-layer untied Pure Mamba-2 + SWA (layers 3, 7; W=128) matched to ~25M params",
+      "params": 25048128
+    },
+    "B_untied_2L_25M": {
+      "n_layers": 2,
+      "d_model": 224,
+      "n_heads": 7,
+      "d_ff": 1152,
+      "swa_pattern": "last",
+      "swa_layers": [
+        1
+      ],
+      "swa_window_size": 128,
+      "d_state": 16,
+      "d_conv": 4,
+      "expand": 2,
+      "description": "2-layer untied Pure Mamba-2 + SWA (layer 1; W=128) matching A* depth & width (d=224, h=7, ~25M params)",
+      "params": 24979612
+    }
+  },
+  "b_untied_summary": {
+    "B_untied_8L_25M": {
+      "n_seeds": 3,
+      "seeds": [
+        42,
+        1337,
+        2025
+      ],
+      "params": 25048128,
+      "mean_train_sec": 2344.8,
+      "mean_total_steps": 3700,
+      "grid_by_s_kv": {
+        "512": {
+          "16": {
+            "mean": 0.0224,
+            "std": 0.0213,
+            "min": 0.0078,
+            "max": 0.0469,
+            "n": 3
+          },
+          "32": {
+            "mean": 0.0138,
+            "std": 0.0117,
+            "min": 0.007,
+            "max": 0.0273,
+            "n": 3
+          },
+          "64": {
+            "mean": 0.0104,
+            "std": 0.0053,
+            "min": 0.0066,
+            "max": 0.0164,
+            "n": 3
+          }
+        },
+        "1024": {
+          "16": {
+            "mean": 0.0229,
+            "std": 0.0276,
+            "min": 0.0047,
+            "max": 0.0547,
+            "n": 3
+          },
+          "32": {
+            "mean": 0.0206,
+            "std": 0.0196,
+            "min": 0.007,
+            "max": 0.043,
+            "n": 3
+          },
+          "64": {
+            "mean": 0.0125,
+            "std": 0.0078,
+            "min": 0.0078,
+            "max": 0.0215,
+            "n": 3
+          },
+          "128": {
+            "mean": 0.0083,
+            "std": 0.0013,
+            "min": 0.0074,
+            "max": 0.0098,
+            "n": 3
+          }
+        },
+        "2048": {
+          "16": {
+            "mean": 0.0208,
+            "std": 0.0283,
+            "min": 0.0,
+            "max": 0.0531,
+            "n": 3
+          },
+          "32": {
+            "mean": 0.0193,
+            "std": 0.0201,
+            "min": 0.0047,
+            "max": 0.0422,
+            "n": 3
+          },
+          "64": {
+            "mean": 0.0146,
+            "std": 0.0084,
+            "min": 0.0086,
+            "max": 0.0242,
+            "n": 3
+          },
+          "128": {
+            "mean": 0.0098,
+            "std": 0.0014,
+            "min": 0.0082,
+            "max": 0.0109,
+            "n": 3
+          }
+        },
+        "4096": {
+          "16": {
+            "mean": 0.0177,
+            "std": 0.0226,
+            "min": 0.0031,
+            "max": 0.0437,
+            "n": 3
+          },
+          "32": {
+            "mean": 0.0156,
+            "std": 0.0095,
+            "min": 0.0094,
+            "max": 0.0266,
+            "n": 3
+          },
+          "64": {
+            "mean": 0.0133,
+            "std": 0.0068,
+            "min": 0.0094,
+            "max": 0.0211,
+            "n": 3
+          },
+          "128": {
+            "mean": 0.0086,
+            "std": 0.0004,
+            "min": 0.0082,
+            "max": 0.009,
+            "n": 3
+          }
+        }
+      },
+      "full_grid_mean_by_s": {
+        "512": {
+          "mean": 0.0155,
+          "std": 0.0128,
+          "min": 0.0071,
+          "max": 0.0302,
+          "n": 3
+        },
+        "1024": {
+          "mean": 0.0161,
+          "std": 0.0141,
+          "min": 0.0067,
+          "max": 0.0323,
+          "n": 3
+        },
+        "2048": {
+          "mean": 0.0161,
+          "std": 0.0142,
+          "min": 0.0066,
+          "max": 0.0324,
+          "n": 3
+        },
+        "4096": {
+          "mean": 0.0138,
+          "std": 0.0096,
+          "min": 0.0076,
+          "max": 0.0249,
+          "n": 3
+        }
+      },
+      "kv16_32_64_mean_by_s": {
+        "512": {
+          "mean": 0.0155,
+          "std": 0.0128,
+          "min": 0.0071,
+          "max": 0.0302,
+          "n": 3
+        },
+        "1024": {
+          "mean": 0.0187,
+          "std": 0.0183,
+          "min": 0.0065,
+          "max": 0.0397,
+          "n": 3
+        },
+        "2048": {
+          "mean": 0.0182,
+          "std": 0.0188,
+          "min": 0.0052,
+          "max": 0.0398,
+          "n": 3
+        },
+        "4096": {
+          "mean": 0.0156,
+          "std": 0.013,
+          "min": 0.0073,
+          "max": 0.0305,
+          "n": 3
+        }
+      },
+      "overwrite_acc_s2048_kv32": {
+        "mean": 0.0141,
+        "std": 0.0136,
+        "min": 0.0047,
+        "max": 0.0297,
+        "n": 3
+      }
+    },
+    "B_untied_2L_25M": {
+      "n_seeds": 3,
+      "seeds": [
+        42,
+        1337,
+        2025
+      ],
+      "params": 24979612,
+      "mean_train_sec": 578.5,
+      "mean_total_steps": 3700,
+      "grid_by_s_kv": {
+        "512": {
+          "16": {
+            "mean": 0.0073,
+            "std": 0.0045,
+            "min": 0.0047,
+            "max": 0.0125,
+            "n": 3
+          },
+          "32": {
+            "mean": 0.0078,
+            "std": 0.0008,
+            "min": 0.007,
+            "max": 0.0086,
+            "n": 3
+          },
+          "64": {
+            "mean": 0.009,
+            "std": 0.0008,
+            "min": 0.0082,
+            "max": 0.0098,
+            "n": 3
+          }
+        },
+        "1024": {
+          "16": {
+            "mean": 0.0073,
+            "std": 0.0048,
+            "min": 0.0031,
+            "max": 0.0125,
+            "n": 3
+          },
+          "32": {
+            "mean": 0.0065,
+            "std": 0.0032,
+            "min": 0.0031,
+            "max": 0.0094,
+            "n": 3
+          },
+          "64": {
+            "mean": 0.0103,
+            "std": 0.0023,
+            "min": 0.0086,
+            "max": 0.0129,
+            "n": 3
+          },
+          "128": {
+            "mean": 0.0094,
+            "std": 0.0029,
+            "min": 0.0061,
+            "max": 0.0117,
+            "n": 3
+          }
+        },
+        "2048": {
+          "16": {
+            "mean": 0.0083,
+            "std": 0.0048,
+            "min": 0.0031,
+            "max": 0.0125,
+            "n": 3
+          },
+          "32": {
+            "mean": 0.0042,
+            "std": 0.0032,
+            "min": 0.0016,
+            "max": 0.0078,
+            "n": 3
+          },
+          "64": {
+            "mean": 0.0104,
+            "std": 0.0033,
+            "min": 0.0078,
+            "max": 0.0141,
+            "n": 3
+          },
+          "128": {
+            "mean": 0.0106,
+            "std": 0.0022,
+            "min": 0.0086,
+            "max": 0.0129,
+            "n": 3
+          }
+        },
+        "4096": {
+          "16": {
+            "mean": 0.0052,
+            "std": 0.0018,
+            "min": 0.0031,
+            "max": 0.0063,
+            "n": 3
+          },
+          "32": {
+            "mean": 0.0089,
+            "std": 0.0039,
+            "min": 0.0047,
+            "max": 0.0125,
+            "n": 3
+          },
+          "64": {
+            "mean": 0.0104,
+            "std": 0.0039,
+            "min": 0.0063,
+            "max": 0.0141,
+            "n": 3
+          },
+          "128": {
+            "mean": 0.0092,
+            "std": 0.002,
+            "min": 0.007,
+            "max": 0.0109,
+            "n": 3
+          }
+        }
+      },
+      "full_grid_mean_by_s": {
+        "512": {
+          "mean": 0.008,
+          "std": 0.0013,
+          "min": 0.0069,
+          "max": 0.0095,
+          "n": 3
+        },
+        "1024": {
+          "mean": 0.0084,
+          "std": 0.0007,
+          "min": 0.0076,
+          "max": 0.0089,
+          "n": 3
+        },
+        "2048": {
+          "mean": 0.0084,
+          "std": 0.0015,
+          "min": 0.0072,
+          "max": 0.01,
+          "n": 3
+        },
+        "4096": {
+          "mean": 0.0084,
+          "std": 0.0003,
+          "min": 0.0082,
+          "max": 0.0087,
+          "n": 3
+        }
+      },
+      "kv16_32_64_mean_by_s": {
+        "512": {
+          "mean": 0.008,
+          "std": 0.0013,
+          "min": 0.0069,
+          "max": 0.0095,
+          "n": 3
+        },
+        "1024": {
+          "mean": 0.0081,
+          "std": 0.0004,
+          "min": 0.0077,
+          "max": 0.0084,
+          "n": 3
+        },
+        "2048": {
+          "mean": 0.0077,
+          "std": 0.002,
+          "min": 0.0063,
+          "max": 0.0099,
+          "n": 3
+        },
+        "4096": {
+          "mean": 0.0082,
+          "std": 0.0008,
+          "min": 0.0073,
+          "max": 0.0089,
+          "n": 3
+        }
+      },
+      "overwrite_acc_s2048_kv32": {
+        "mean": 0.0078,
+        "std": 0.0027,
+        "min": 0.0063,
+        "max": 0.0109,
+        "n": 3
+      }
+    }
+  },
+  "b_untied_runs": {
+    "B_untied_8L_25M": [
+      {
+        "variant": "B_untied_8L_25M",
+        "params": 25048128,
+        "seed": 42,
+        "total_steps": 3700,
+        "train_sec": 2569.0,
+        "eval_sec": 131.1,
+        "stage_logs": [
+          {
+            "stage": "S64_KV4",
+            "seq_len": 64,
+            "kv_choices": [
+              4
+            ],
+            "min_gap": 12,
+            "batch_size": 32,
+            "grad_accum": 1,
+            "overwrite_prob": 0.0,
+            "steps_run": 1600,
+            "max_steps": 1600,
+            "snapped": false,
+            "final_ema_loss": 4.2603,
+            "final_ema_acc": 0.1215,
+            "stage_sec": 730.1
+          },
+          {
+            "stage": "S64_KV8",
+            "seq_len": 64,
+            "kv_choices": [
+              8
+            ],
+            "min_gap": 12,
+            "batch_size": 32,
+            "grad_accum": 1,
+            "overwrite_prob": 0.0,
+            "steps_run": 400,
+            "max_steps": 400,
+            "snapped": false,
+            "final_ema_loss": 4.2873,
+            "final_ema_acc": 0.1269,
+            "stage_sec": 144.0
+          },
+          {
+            "stage": "S128_KV12",
+            "seq_len": 128,
+            "kv_choices": [
+              12
+            ],
+            "min_gap": 24,
+            "batch_size": 32,
+            "grad_accum": 1,
+            "overwrite_prob": 0.0,
+            "steps_run": 500,
+            "max_steps": 500,
+            "snapped": false,
+            "final_ema_loss": 4.291,
+            "final_ema_acc": 0.118,
+            "stage_sec": 77.3
+          },
+          {
+            "stage": "S512_ramp",
+            "seq_len": 512,
+            "kv_choices": [
+              16,
+              32
+            ],
+            "min_gap": 160,
+            "batch_size": 16,
+            "grad_accum": 1,
+            "overwrite_prob": 0.33,
+            "steps_run": 600,
+            "max_steps": 600,
+            "snapped": false,
+            "final_ema_loss": 4.8593,
+            "final_ema_acc": 0.0089,
+            "stage_sec": 263.9
+          },
+          {
+            "stage": "S1024_ramp",
+            "seq_len": 1024,
+            "kv_choices": [
+              16,
+              32,
+              64
+            ],
+            "min_gap": 160,
+            "batch_size": 8,
+            "grad_accum": 2,
+            "overwrite_prob": 0.33,
+            "steps_run": 600,
+            "max_steps": 600,
+            "snapped": false,
+            "final_ema_loss": 4.8518,
+            "final_ema_acc": 0.0073,
+            "stage_sec": 1353.6
+          }
+        ],
+        "grid": {
+          "512": {
+            "16": 0.0125,
+            "32": 0.007,
+            "64": 0.0082
+          },
+          "1024": {
+            "16": 0.0047,
+            "32": 0.007,
+            "64": 0.0078,
+            "128": 0.0074
+          },
+          "2048": {
+            "16": 0.0,
+            "32": 0.0047,
+            "64": 0.0109,
+            "128": 0.0109
+          },
+          "4096": {
+            "16": 0.0063,
+            "32": 0.0109,
+            "64": 0.0094,
+            "128": 0.009
+          }
+        },
+        "full_grid_mean_by_s": {
+          "512": 0.0092,
+          "1024": 0.0067,
+          "2048": 0.0066,
+          "4096": 0.0089
+        },
+        "kv16_32_64_mean_by_s": {
+          "512": 0.0092,
+          "1024": 0.0065,
+          "2048": 0.0052,
+          "4096": 0.0089
+        },
+        "overwrite_acc": 0.0047
+      },
+      {
+        "variant": "B_untied_8L_25M",
+        "params": 25048128,
+        "seed": 1337,
+        "total_steps": 3700,
+        "train_sec": 3213.8,
+        "eval_sec": 51.2,
+        "stage_logs": [
+          {
+            "stage": "S64_KV4",
+            "seq_len": 64,
+            "kv_choices": [
+              4
+            ],
+            "min_gap": 12,
+            "batch_size": 32,
+            "grad_accum": 1,
+            "overwrite_prob": 0.0,
+            "steps_run": 1600,
+            "max_steps": 1600,
+            "snapped": false,
+            "final_ema_loss": 4.5049,
+            "final_ema_acc": 0.0168,
+            "stage_sec": 1140.7
+          },
+          {
+            "stage": "S64_KV8",
+            "seq_len": 64,
+            "kv_choices": [
+              8
+            ],
+            "min_gap": 12,
+            "batch_size": 32,
+            "grad_accum": 1,
+            "overwrite_prob": 0.0,
+            "steps_run": 400,
+            "max_steps": 400,
+            "snapped": false,
+            "final_ema_loss": 4.5539,
+            "final_ema_acc": 0.0146,
+            "stage_sec": 406.4
+          },
+          {
+            "stage": "S128_KV12",
+            "seq_len": 128,
+            "kv_choices": [
+              12
+            ],
+            "min_gap": 24,
+            "batch_size": 32,
+            "grad_accum": 1,
+            "overwrite_prob": 0.0,
+            "steps_run": 500,
+            "max_steps": 500,
+            "snapped": false,
+            "final_ema_loss": 4.6146,
+            "final_ema_acc": 0.0159,
+            "stage_sec": 637.1
+          },
+          {
+            "stage": "S512_ramp",
+            "seq_len": 512,
+            "kv_choices": [
+              16,
+              32
+            ],
+            "min_gap": 160,
+            "batch_size": 16,
+            "grad_accum": 1,
+            "overwrite_prob": 0.33,
+            "steps_run": 600,
+            "max_steps": 600,
+            "snapped": false,
+            "final_ema_loss": 4.8593,
+            "final_ema_acc": 0.0082,
+            "stage_sec": 292.3
+          },
+          {
+            "stage": "S1024_ramp",
+            "seq_len": 1024,
+            "kv_choices": [
+              16,
+              32,
+              64
+            ],
+            "min_gap": 160,
+            "batch_size": 8,
+            "grad_accum": 2,
+            "overwrite_prob": 0.33,
+            "steps_run": 600,
+            "max_steps": 600,
+            "snapped": false,
+            "final_ema_loss": 4.8527,
+            "final_ema_acc": 0.0069,
+            "stage_sec": 737.2
+          }
+        ],
+        "grid": {
+          "512": {
+            "16": 0.0078,
+            "32": 0.007,
+            "64": 0.0066
+          },
+          "1024": {
+            "16": 0.0094,
+            "32": 0.0117,
+            "64": 0.0082,
+            "128": 0.0078
+          },
+          "2048": {
+            "16": 0.0094,
+            "32": 0.0109,
+            "64": 0.0086,
+            "128": 0.0082
+          },
+          "4096": {
+            "16": 0.0031,
+            "32": 0.0094,
+            "64": 0.0094,
+            "128": 0.0086
+          }
+        },
+        "full_grid_mean_by_s": {
+          "512": 0.0071,
+          "1024": 0.0093,
+          "2048": 0.0093,
+          "4096": 0.0076
+        },
+        "kv16_32_64_mean_by_s": {
+          "512": 0.0071,
+          "1024": 0.0098,
+          "2048": 0.0096,
+          "4096": 0.0073
+        },
+        "overwrite_acc": 0.0078
+      },
+      {
+        "variant": "B_untied_8L_25M",
+        "params": 25048128,
+        "seed": 2025,
+        "total_steps": 3700,
+        "train_sec": 1251.6,
+        "eval_sec": 11.1,
+        "stage_logs": [
+          {
+            "stage": "S64_KV4",
+            "seq_len": 64,
+            "kv_choices": [
+              4
+            ],
+            "min_gap": 12,
+            "batch_size": 32,
+            "grad_accum": 1,
+            "overwrite_prob": 0.0,
+            "steps_run": 1600,
+            "max_steps": 1600,
+            "snapped": false,
+            "final_ema_loss": 4.3661,
+            "final_ema_acc": 0.0889,
+            "stage_sec": 652.5
+          },
+          {
+            "stage": "S64_KV8",
+            "seq_len": 64,
+            "kv_choices": [
+              8
+            ],
+            "min_gap": 12,
+            "batch_size": 32,
+            "grad_accum": 1,
+            "overwrite_prob": 0.0,
+            "steps_run": 400,
+            "max_steps": 400,
+            "snapped": false,
+            "final_ema_loss": 4.404,
+            "final_ema_acc": 0.0774,
+            "stage_sec": 161.6
+          },
+          {
+            "stage": "S128_KV12",
+            "seq_len": 128,
+            "kv_choices": [
+              12
+            ],
+            "min_gap": 24,
+            "batch_size": 32,
+            "grad_accum": 1,
+            "overwrite_prob": 0.0,
+            "steps_run": 500,
+            "max_steps": 500,
+            "snapped": false,
+            "final_ema_loss": 4.3151,
+            "final_ema_acc": 0.0896,
+            "stage_sec": 135.8
+          },
+          {
+            "stage": "S512_ramp",
+            "seq_len": 512,
+            "kv_choices": [
+              16,
+              32
+            ],
+            "min_gap": 160,
+            "batch_size": 16,
+            "grad_accum": 1,
+            "overwrite_prob": 0.33,
+            "steps_run": 600,
+            "max_steps": 600,
+            "snapped": false,
+            "final_ema_loss": 4.7154,
+            "final_ema_acc": 0.0395,
+            "stage_sec": 117.6
+          },
+          {
+            "stage": "S1024_ramp",
+            "seq_len": 1024,
+            "kv_choices": [
+              16,
+              32,
+              64
+            ],
+            "min_gap": 160,
+            "batch_size": 8,
+            "grad_accum": 2,
+            "overwrite_prob": 0.33,
+            "steps_run": 600,
+            "max_steps": 600,
+            "snapped": false,
+            "final_ema_loss": 4.7252,
+            "final_ema_acc": 0.0361,
+            "stage_sec": 184.2
+          }
+        ],
+        "grid": {
+          "512": {
+            "16": 0.0469,
+            "32": 0.0273,
+            "64": 0.0164
+          },
+          "1024": {
+            "16": 0.0547,
+            "32": 0.043,
+            "64": 0.0215,
+            "128": 0.0098
+          },
+          "2048": {
+            "16": 0.0531,
+            "32": 0.0422,
+            "64": 0.0242,
+            "128": 0.0102
+          },
+          "4096": {
+            "16": 0.0437,
+            "32": 0.0266,
+            "64": 0.0211,
+            "128": 0.0082
+          }
+        },
+        "full_grid_mean_by_s": {
+          "512": 0.0302,
+          "1024": 0.0323,
+          "2048": 0.0324,
+          "4096": 0.0249
+        },
+        "kv16_32_64_mean_by_s": {
+          "512": 0.0302,
+          "1024": 0.0397,
+          "2048": 0.0398,
+          "4096": 0.0305
+        },
+        "overwrite_acc": 0.0297
+      }
+    ],
+    "B_untied_2L_25M": [
+      {
+        "variant": "B_untied_2L_25M",
+        "params": 24979612,
+        "seed": 42,
+        "total_steps": 3700,
+        "train_sec": 572.9,
+        "eval_sec": 15.3,
+        "stage_logs": [
+          {
+            "stage": "S64_KV4",
+            "seq_len": 64,
+            "kv_choices": [
+              4
+            ],
+            "min_gap": 12,
+            "batch_size": 32,
+            "grad_accum": 1,
+            "overwrite_prob": 0.0,
+            "steps_run": 1600,
+            "max_steps": 1600,
+            "snapped": false,
+            "final_ema_loss": 2.3147,
+            "final_ema_acc": 0.3983,
+            "stage_sec": 192.9
+          },
+          {
+            "stage": "S64_KV8",
+            "seq_len": 64,
+            "kv_choices": [
+              8
+            ],
+            "min_gap": 12,
+            "batch_size": 32,
+            "grad_accum": 1,
+            "overwrite_prob": 0.0,
+            "steps_run": 400,
+            "max_steps": 400,
+            "snapped": false,
+            "final_ema_loss": 0.4192,
+            "final_ema_acc": 0.8808,
+            "stage_sec": 46.1
+          },
+          {
+            "stage": "S128_KV12",
+            "seq_len": 128,
+            "kv_choices": [
+              12
+            ],
+            "min_gap": 24,
+            "batch_size": 32,
+            "grad_accum": 1,
+            "overwrite_prob": 0.0,
+            "steps_run": 500,
+            "max_steps": 500,
+            "snapped": false,
+            "final_ema_loss": 0.2546,
+            "final_ema_acc": 0.9192,
+            "stage_sec": 63.0
+          },
+          {
+            "stage": "S512_ramp",
+            "seq_len": 512,
+            "kv_choices": [
+              16,
+              32
+            ],
+            "min_gap": 160,
+            "batch_size": 16,
+            "grad_accum": 1,
+            "overwrite_prob": 0.33,
+            "steps_run": 600,
+            "max_steps": 600,
+            "snapped": false,
+            "final_ema_loss": 4.8738,
+            "final_ema_acc": 0.0069,
+            "stage_sec": 86.6
+          },
+          {
+            "stage": "S1024_ramp",
+            "seq_len": 1024,
+            "kv_choices": [
+              16,
+              32,
+              64
+            ],
+            "min_gap": 160,
+            "batch_size": 8,
+            "grad_accum": 2,
+            "overwrite_prob": 0.33,
+            "steps_run": 600,
+            "max_steps": 600,
+            "snapped": false,
+            "final_ema_loss": 4.852,
+            "final_ema_acc": 0.0074,
+            "stage_sec": 184.2
+          }
+        ],
+        "grid": {
+          "512": {
+            "16": 0.0047,
+            "32": 0.0078,
+            "64": 0.0082
+          },
+          "1024": {
+            "16": 0.0125,
+            "32": 0.0031,
+            "64": 0.0086,
+            "128": 0.0061
+          },
+          "2048": {
+            "16": 0.0094,
+            "32": 0.0031,
+            "64": 0.0078,
+            "128": 0.0086
+          },
+          "4096": {
+            "16": 0.0063,
+            "32": 0.0094,
+            "64": 0.0109,
+            "128": 0.007
+          }
+        },
+        "full_grid_mean_by_s": {
+          "512": 0.0069,
+          "1024": 0.0076,
+          "2048": 0.0072,
+          "4096": 0.0084
+        },
+        "kv16_32_64_mean_by_s": {
+          "512": 0.0069,
+          "1024": 0.0081,
+          "2048": 0.0068,
+          "4096": 0.0089
+        },
+        "overwrite_acc": 0.0109
+      },
+      {
+        "variant": "B_untied_2L_25M",
+        "params": 24979612,
+        "seed": 1337,
+        "total_steps": 3700,
+        "train_sec": 588.3,
+        "eval_sec": 13.9,
+        "stage_logs": [
+          {
+            "stage": "S64_KV4",
+            "seq_len": 64,
+            "kv_choices": [
+              4
+            ],
+            "min_gap": 12,
+            "batch_size": 32,
+            "grad_accum": 1,
+            "overwrite_prob": 0.0,
+            "steps_run": 1600,
+            "max_steps": 1600,
+            "snapped": false,
+            "final_ema_loss": 3.3208,
+            "final_ema_acc": 0.2953,
+            "stage_sec": 190.2
+          },
+          {
+            "stage": "S64_KV8",
+            "seq_len": 64,
+            "kv_choices": [
+              8
+            ],
+            "min_gap": 12,
+            "batch_size": 32,
+            "grad_accum": 1,
+            "overwrite_prob": 0.0,
+            "steps_run": 400,
+            "max_steps": 400,
+            "snapped": false,
+            "final_ema_loss": 3.3941,
+            "final_ema_acc": 0.2232,
+            "stage_sec": 43.9
+          },
+          {
+            "stage": "S128_KV12",
+            "seq_len": 128,
+            "kv_choices": [
+              12
+            ],
+            "min_gap": 24,
+            "batch_size": 32,
+            "grad_accum": 1,
+            "overwrite_prob": 0.0,
+            "steps_run": 500,
+            "max_steps": 500,
+            "snapped": false,
+            "final_ema_loss": 3.3332,
+            "final_ema_acc": 0.2019,
+            "stage_sec": 58.8
+          },
+          {
+            "stage": "S512_ramp",
+            "seq_len": 512,
+            "kv_choices": [
+              16,
+              32
+            ],
+            "min_gap": 160,
+            "batch_size": 16,
+            "grad_accum": 1,
+            "overwrite_prob": 0.33,
+            "steps_run": 600,
+            "max_steps": 600,
+            "snapped": false,
+            "final_ema_loss": 4.8676,
+            "final_ema_acc": 0.0057,
+            "stage_sec": 84.0
+          },
+          {
+            "stage": "S1024_ramp",
+            "seq_len": 1024,
+            "kv_choices": [
+              16,
+              32,
+              64
+            ],
+            "min_gap": 160,
+            "batch_size": 8,
+            "grad_accum": 2,
+            "overwrite_prob": 0.33,
+            "steps_run": 600,
+            "max_steps": 600,
+            "snapped": false,
+            "final_ema_loss": 4.8483,
+            "final_ema_acc": 0.0084,
+            "stage_sec": 211.5
+          }
+        ],
+        "grid": {
+          "512": {
+            "16": 0.0047,
+            "32": 0.0086,
+            "64": 0.0098
+          },
+          "1024": {
+            "16": 0.0063,
+            "32": 0.0094,
+            "64": 0.0094,
+            "128": 0.0104
+          },
+          "2048": {
+            "16": 0.0031,
+            "32": 0.0016,
+            "64": 0.0141,
+            "128": 0.0129
+          },
+          "4096": {
+            "16": 0.0031,
+            "32": 0.0125,
+            "64": 0.0063,
+            "128": 0.0109
+          }
+        },
+        "full_grid_mean_by_s": {
+          "512": 0.0077,
+          "1024": 0.0089,
+          "2048": 0.0079,
+          "4096": 0.0082
+        },
+        "kv16_32_64_mean_by_s": {
+          "512": 0.0077,
+          "1024": 0.0084,
+          "2048": 0.0063,
+          "4096": 0.0073
+        },
+        "overwrite_acc": 0.0063
+      },
+      {
+        "variant": "B_untied_2L_25M",
+        "params": 24979612,
+        "seed": 2025,
+        "total_steps": 3700,
+        "train_sec": 574.2,
+        "eval_sec": 14.7,
+        "stage_logs": [
+          {
+            "stage": "S64_KV4",
+            "seq_len": 64,
+            "kv_choices": [
+              4
+            ],
+            "min_gap": 12,
+            "batch_size": 32,
+            "grad_accum": 1,
+            "overwrite_prob": 0.0,
+            "steps_run": 1600,
+            "max_steps": 1600,
+            "snapped": false,
+            "final_ema_loss": 2.0467,
+            "final_ema_acc": 0.431,
+            "stage_sec": 192.8
+          },
+          {
+            "stage": "S64_KV8",
+            "seq_len": 64,
+            "kv_choices": [
+              8
+            ],
+            "min_gap": 12,
+            "batch_size": 32,
+            "grad_accum": 1,
+            "overwrite_prob": 0.0,
+            "steps_run": 400,
+            "max_steps": 400,
+            "snapped": false,
+            "final_ema_loss": 2.6664,
+            "final_ema_acc": 0.276,
+            "stage_sec": 47.7
+          },
+          {
+            "stage": "S128_KV12",
+            "seq_len": 128,
+            "kv_choices": [
+              12
+            ],
+            "min_gap": 24,
+            "batch_size": 32,
+            "grad_accum": 1,
+            "overwrite_prob": 0.0,
+            "steps_run": 500,
+            "max_steps": 500,
+            "snapped": false,
+            "final_ema_loss": 2.8662,
+            "final_ema_acc": 0.2299,
+            "stage_sec": 61.5
+          },
+          {
+            "stage": "S512_ramp",
+            "seq_len": 512,
+            "kv_choices": [
+              16,
+              32
+            ],
+            "min_gap": 160,
+            "batch_size": 16,
+            "grad_accum": 1,
+            "overwrite_prob": 0.33,
+            "steps_run": 600,
+            "max_steps": 600,
+            "snapped": false,
+            "final_ema_loss": 4.866,
+            "final_ema_acc": 0.0078,
+            "stage_sec": 81.5
+          },
+          {
+            "stage": "S1024_ramp",
+            "seq_len": 1024,
+            "kv_choices": [
+              16,
+              32,
+              64
+            ],
+            "min_gap": 160,
+            "batch_size": 8,
+            "grad_accum": 2,
+            "overwrite_prob": 0.33,
+            "steps_run": 600,
+            "max_steps": 600,
+            "snapped": false,
+            "final_ema_loss": 4.8452,
+            "final_ema_acc": 0.0103,
+            "stage_sec": 190.6
+          }
+        ],
+        "grid": {
+          "512": {
+            "16": 0.0125,
+            "32": 0.007,
+            "64": 0.009
+          },
+          "1024": {
+            "16": 0.0031,
+            "32": 0.007,
+            "64": 0.0129,
+            "128": 0.0117
+          },
+          "2048": {
+            "16": 0.0125,
+            "32": 0.0078,
+            "64": 0.0094,
+            "128": 0.0102
+          },
+          "4096": {
+            "16": 0.0063,
+            "32": 0.0047,
+            "64": 0.0141,
+            "128": 0.0098
+          }
+        },
+        "full_grid_mean_by_s": {
+          "512": 0.0095,
+          "1024": 0.0087,
+          "2048": 0.01,
+          "4096": 0.0087
+        },
+        "kv16_32_64_mean_by_s": {
+          "512": 0.0095,
+          "1024": 0.0077,
+          "2048": 0.0099,
+          "4096": 0.0084
+        },
+        "overwrite_acc": 0.0063
+      }
+    ]
+  },
+  "a_star_training_protocol": {
+    "note": "exp1_transformer_fixed.json records aggregate run metrics; exact training curriculum and per-stage distractor gaps/overwrites are specified in fix_transformer_mqar.py and realized stage counts below come directly from the RTX 5050 training logs (task-1101, task-1180).",
+    "optimizer": "AdamW(lr=5e-4, betas=(0.9, 0.98), weight_decay=0.0, warmup_steps=40, grad_clip=1.0)",
+    "stages": [
+      {
+        "stage": "S64_KV4",
+        "seq_len": 64,
+        "kv": [
+          4
+        ],
+        "min_gap": 12,
+        "bs": 32,
+        "ga": 1,
+        "max_steps": 1600,
+        "overwrite_prob": 0.0
+      },
+      {
+        "stage": "S64_KV8",
+        "seq_len": 64,
+        "kv": [
+          8
+        ],
+        "min_gap": 12,
+        "bs": 32,
+        "ga": 1,
+        "max_steps": 400,
+        "overwrite_prob": 0.0
+      },
+      {
+        "stage": "S128_KV12",
+        "seq_len": 128,
+        "kv": [
+          12
+        ],
+        "min_gap": 24,
+        "bs": 32,
+        "ga": 1,
+        "max_steps": 500,
+        "overwrite_prob": 0.0
+      },
+      {
+        "stage": "S512_ramp",
+        "seq_len": 512,
+        "kv": [
+          16,
+          32
+        ],
+        "min_gap": 160,
+        "bs": 16,
+        "ga": 1,
+        "max_steps": 600,
+        "overwrite_prob": 0.33,
+        "overwrite_detail": "ov_frac=0.5 on step%3==0, overwrite_updates=1"
+      },
+      {
+        "stage": "S1024_ramp",
+        "seq_len": 1024,
+        "kv": [
+          16,
+          32,
+          64
+        ],
+        "min_gap": 160,
+        "bs": 8,
+        "ga": 2,
+        "max_steps": 600,
+        "overwrite_prob": 0.33,
+        "overwrite_detail": "ov_frac=0.5 on step%3==0, overwrite_updates=1, cosine decay lr->0.1*lr"
+      }
+    ],
+    "realized_stage_steps_from_rtx5050_logs": {
+      "A_Transformer_Fixed_2L_25M": {
+        "seed_42": {
+          "S64_KV4": 1412,
+          "S64_KV8": 200,
+          "S128_KV12": 200,
+          "S512_ramp": 200,
+          "S1024_ramp": 600,
+          "total": 2612
+        },
+        "seed_1337": {
+          "S64_KV4": 884,
+          "S64_KV8": 200,
+          "S128_KV12": 200,
+          "S512_ramp": 200,
+          "S1024_ramp": 600,
+          "total": 2084
+        },
+        "seed_2025": {
+          "S64_KV4": 1564,
+          "S64_KV8": 200,
+          "S128_KV12": 200,
+          "S512_ramp": 200,
+          "S1024_ramp": 600,
+          "total": 2764
+        }
+      },
+      "A_Transformer_Fixed_2L_d256": {
+        "seed_42": {
+          "S64_KV4": 1397,
+          "S64_KV8": 200,
+          "S128_KV12": 200,
+          "S512_ramp": 200,
+          "S1024_ramp": 600,
+          "total": 2597
+        },
+        "seed_1337": {
+          "S64_KV4": 1194,
+          "S64_KV8": 200,
+          "S128_KV12": 200,
+          "S512_ramp": 200,
+          "S1024_ramp": 600,
+          "total": 2394
+        },
+        "seed_2025": {
+          "S64_KV4": 1135,
+          "S64_KV8": 200,
+          "S128_KV12": 200,
+          "S512_ramp": 200,
+          "S1024_ramp": 600,
+          "total": 2335
+        }
+      }
+    }
+  },
+  "like_for_like_comparison": {
+    "A_Transformer_Fixed_2L_25M": {
+      "cohort": "RTX 5050 BF16 (3 seeds)",
+      "full_grid_mean_by_s": {
+        "512": {
+          "mean": 0.9923,
+          "std": 0.0105,
+          "min": 0.9803,
+          "max": 1.0,
+          "n": 3
+        },
+        "1024": {
+          "mean": 0.998,
+          "std": 0.0015,
+          "min": 0.9971,
+          "max": 0.9998,
+          "n": 3
+        },
+        "2048": {
+          "mean": 0.2092,
+          "std": 0.0419,
+          "min": 0.1674,
+          "max": 0.2512,
+          "n": 3
+        },
+        "4096": {
+          "mean": 0.0257,
+          "std": 0.015,
+          "min": 0.0094,
+          "max": 0.0389,
+          "n": 3
+        }
+      },
+      "kv16_32_64_mean_by_s": {
+        "512": {
+          "mean": 0.9923,
+          "std": 0.0105,
+          "min": 0.9803,
+          "max": 1.0,
+          "n": 3
+        },
+        "1024": {
+          "mean": 1.0,
+          "std": 0.0001,
+          "min": 0.9999,
+          "max": 1.0,
+          "n": 3
+        },
+        "2048": {
+          "mean": 0.2467,
+          "std": 0.0571,
+          "min": 0.1899,
+          "max": 0.3041,
+          "n": 3
+        },
+        "4096": {
+          "mean": 0.0314,
+          "std": 0.0197,
+          "min": 0.0099,
+          "max": 0.0487,
+          "n": 3
+        }
+      },
+      "overwrite_acc_s2048_kv32": {
+        "mean": 0.1687,
+        "std": 0.0496,
+        "min": 0.1266,
+        "max": 0.2234,
+        "n": 3
+      }
+    },
+    "A_Transformer_Fixed_2L_d256": {
+      "cohort": "RTX 5050 BF16 (3 seeds)",
+      "full_grid_mean_by_s": {
+        "512": {
+          "mean": 0.991,
+          "std": 0.0121,
+          "min": 0.9771,
+          "max": 0.9995,
+          "n": 3
+        },
+        "1024": {
+          "mean": 0.9976,
+          "std": 0.0013,
+          "min": 0.9963,
+          "max": 0.9988,
+          "n": 3
+        },
+        "2048": {
+          "mean": 0.3402,
+          "std": 0.0277,
+          "min": 0.3115,
+          "max": 0.3669,
+          "n": 3
+        },
+        "4096": {
+          "mean": 0.0229,
+          "std": 0.0061,
+          "min": 0.0183,
+          "max": 0.0299,
+          "n": 3
+        }
+      },
+      "kv16_32_64_mean_by_s": {
+        "512": {
+          "mean": 0.991,
+          "std": 0.0121,
+          "min": 0.9771,
+          "max": 0.9995,
+          "n": 3
+        },
+        "1024": {
+          "mean": 1.0,
+          "std": 0.0001,
+          "min": 0.9999,
+          "max": 1.0,
+          "n": 3
+        },
+        "2048": {
+          "mean": 0.4026,
+          "std": 0.0303,
+          "min": 0.3747,
+          "max": 0.4349,
+          "n": 3
+        },
+        "4096": {
+          "mean": 0.0286,
+          "std": 0.0075,
+          "min": 0.0224,
+          "max": 0.037,
+          "n": 3
+        }
+      },
+      "overwrite_acc_s2048_kv32": {
+        "mean": 0.2906,
+        "std": 0.0419,
+        "min": 0.2453,
+        "max": 0.3281,
+        "n": 3
+      }
+    },
+    "C_HoloMamba_NoDecay_v3": {
+      "cohort": "Kaggle T4 FP16 v3 (2 seeds)",
+      "full_grid_mean_by_s": {
+        "512": {
+          "mean": 0.9526,
+          "std": 0.002,
+          "min": 0.9512,
+          "max": 0.954,
+          "n": 2
+        },
+        "1024": {
+          "mean": 0.8702,
+          "std": 0.0028,
+          "min": 0.8683,
+          "max": 0.8722,
+          "n": 2
+        },
+        "2048": {
+          "mean": 0.8677,
+          "std": 0.0054,
+          "min": 0.8639,
+          "max": 0.8716,
+          "n": 2
+        },
+        "4096": {
+          "mean": 0.8635,
+          "std": 0.0004,
+          "min": 0.8632,
+          "max": 0.8638,
+          "n": 2
+        }
+      },
+      "kv16_32_64_mean_by_s": {
+        "512": {
+          "mean": 0.9526,
+          "std": 0.002,
+          "min": 0.9512,
+          "max": 0.954,
+          "n": 2
+        },
+        "1024": {
+          "mean": 0.9532,
+          "std": 0.0027,
+          "min": 0.9513,
+          "max": 0.9551,
+          "n": 2
+        },
+        "2048": {
+          "mean": 0.9514,
+          "std": 0.0042,
+          "min": 0.9484,
+          "max": 0.9544,
+          "n": 2
+        },
+        "4096": {
+          "mean": 0.9494,
+          "std": 0.0002,
+          "min": 0.9492,
+          "max": 0.9495,
+          "n": 2
+        }
+      },
+      "overwrite_acc_s2048_kv32": {
+        "mean": 0.2977,
+        "std": 0.0055,
+        "min": 0.2938,
+        "max": 0.3016,
+        "n": 2
+      }
+    },
+    "D_HoloMamba_Decay_v3": {
+      "cohort": "Kaggle T4 FP16 v3 (2 seeds)",
+      "full_grid_mean_by_s": {
+        "512": {
+          "mean": 0.9347,
+          "std": 0.0008,
+          "min": 0.9341,
+          "max": 0.9353,
+          "n": 2
+        },
+        "1024": {
+          "mean": 0.8409,
+          "std": 0.0051,
+          "min": 0.8373,
+          "max": 0.8445,
+          "n": 2
+        },
+        "2048": {
+          "mean": 0.835,
+          "std": 0.0041,
+          "min": 0.832,
+          "max": 0.8379,
+          "n": 2
+        },
+        "4096": {
+          "mean": 0.8359,
+          "std": 0.0081,
+          "min": 0.8302,
+          "max": 0.8416,
+          "n": 2
+        }
+      },
+      "kv16_32_64_mean_by_s": {
+        "512": {
+          "mean": 0.9347,
+          "std": 0.0008,
+          "min": 0.9341,
+          "max": 0.9353,
+          "n": 2
+        },
+        "1024": {
+          "mean": 0.9365,
+          "std": 0.0076,
+          "min": 0.9311,
+          "max": 0.9418,
+          "n": 2
+        },
+        "2048": {
+          "mean": 0.932,
+          "std": 0.0029,
+          "min": 0.93,
+          "max": 0.9341,
+          "n": 2
+        },
+        "4096": {
+          "mean": 0.9304,
+          "std": 0.0109,
+          "min": 0.9227,
+          "max": 0.938,
+          "n": 2
+        }
+      },
+      "overwrite_acc_s2048_kv32": {
+        "mean": 0.25,
+        "std": 0.0154,
+        "min": 0.2391,
+        "max": 0.2609,
+        "n": 2
+      }
+    },
+    "B_PureMamba2_SWA_v3_tied": {
+      "cohort": "Kaggle T4 FP16 v3 (2 seeds)",
+      "full_grid_mean_by_s": {
+        "512": {
+          "mean": 0.0081,
+          "std": 0.0002,
+          "min": 0.008,
+          "max": 0.0082,
+          "n": 2
+        },
+        "1024": {
+          "mean": 0.0086,
+          "std": 0.0019,
+          "min": 0.0072,
+          "max": 0.01,
+          "n": 2
+        },
+        "2048": {
+          "mean": 0.0105,
+          "std": 0.0022,
+          "min": 0.009,
+          "max": 0.0121,
+          "n": 2
+        },
+        "4096": {
+          "mean": 0.0086,
+          "std": 0.0003,
+          "min": 0.0084,
+          "max": 0.0089,
+          "n": 2
+        }
+      },
+      "kv16_32_64_mean_by_s": {
+        "512": {
+          "mean": 0.0081,
+          "std": 0.0002,
+          "min": 0.008,
+          "max": 0.0082,
+          "n": 2
+        },
+        "1024": {
+          "mean": 0.0089,
+          "std": 0.0025,
+          "min": 0.0072,
+          "max": 0.0107,
+          "n": 2
+        },
+        "2048": {
+          "mean": 0.0114,
+          "std": 0.0029,
+          "min": 0.0094,
+          "max": 0.0135,
+          "n": 2
+        },
+        "4096": {
+          "mean": 0.0087,
+          "std": 0.0002,
+          "min": 0.0086,
+          "max": 0.0088,
+          "n": 2
+        }
+      },
+      "overwrite_acc_s2048_kv32": {
+        "mean": 0.0063,
+        "std": 0.0022,
+        "min": 0.0047,
+        "max": 0.0078,
+        "n": 2
+      }
+    }
+  }
+}

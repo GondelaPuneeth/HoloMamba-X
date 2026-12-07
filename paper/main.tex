@@ -1,0 +1,215 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.54in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage[font=small,skip=4pt]{caption}
+
+\definecolor{accentblue}{HTML}{1D4ED8}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=accentblue,
+  urlcolor=accentblue,
+  citecolor=accentblue,
+  pdftitle={HoloMamba-X: Multi-Timescale Frequency-Domain Holographic State Space Models for Constant-Size Associative Memory},
+  pdfauthor={Gondela Puneeth},
+  pdfsubject={cs.LG, cs.CL}
+}
+
+\title{\textbf{HoloMamba-X: Multi-Timescale Frequency-Domain Holographic State Space Models for Constant-Size Associative Memory}}
+\author{
+  Gondela Puneeth \\
+  Independent AI Systems Research --- HoloMamba-X Project (2026) \\
+  \texttt{\href{mailto:gondelapuneeth2005@gmail.com}{gondelapuneeth2005@gmail.com}}
+}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Selective state space models maintain a constant-size recurrent state during decoding but struggle with dense long-range associative recall. We study \textbf{HoloMamba-X}, a hybrid architecture that runs a zero-FFT, frequency-domain Holographic Reduced Representation (HRR) memory (unit-modulus keys across $24$ slots of width $48$) in parallel with Mamba-2 in each layer of a $\sim$25M-parameter model with local sliding-window attention ($W{=}128$). Across two seeds on Tesla~T4 GPUs, we compare a RoPE Transformer, Mamba-2 with sliding-window attention, and two HRR variants: no decay (Model~C) and write-coupled multi-timescale decay (Model~D). Trained up to $1{,}024$ tokens and evaluated at $4{,}096$ tokens over $16{-}128$ key--value pairs, mean MQAR reaches $86.35 \pm 0.04\%$ without decay and $83.59 \pm 0.81\%$ with decay, versus $0.86 \pm 0.03\%$ for weight-tied Pure Mamba-2. Across three seeds on RTX~5050, untying the output head with a 5-stage curriculum restores 2-layer RoPE Transformers ($24.81\text{M}/27.83\text{M}$) to $99.80\%/99.76\%$ at $1{,}024$ tokens before RoPE extrapolation drops to $20.92\%/34.02\%$ ($2{,}048$) and $2.57\%/2.29\%$ ($4{,}096$), whereas untied 8L and 2L Pure Mamba-2+SWA baselines fail to converge under this recipe ($1.38\%$ and $0.84\%$ at $4{,}096$). On passkey retrieval ($512 \rightarrow 8{,}192$), Model~D averages $51.0\%$ across $1{,}024{-}8{,}192$ versus $25.5\%$ for the 12L Transformer ($34.0\%$ vs.\ $0.0\%$ at $8{,}192$), but depends strongly on the seed (D: $86.0\%$ and $16.0\%$; Transformer: $27.0\%$ and $24.0\%$), decodes more slowly than Mamba-2 ($132.4$ vs.\ $253.8$\,tok/s), and has higher joint-training perplexity ($9.72$ vs.\ $9.24$). After task-specific alignment, $40$ unseen facts encoded in one forward pass into two $72$\,KB HRR states and merged by addition are recalled at $85.0\%$ in FP32 (RTX~5050) and $35.0\%$ in FP16 (Tesla~T4).
+\end{abstract}
+
+\section{Introduction}
+Autoregressive Transformers achieve strong in-context recall through global self-attention, but require quadratic prefill compute and a Key--Value (KV) cache that grows linearly with sequence length. On consumer 8\,GB GPUs and free cloud accelerators, KV-cache growth rapidly becomes the primary memory bottleneck: a 40-layer GQA-8 Transformer requires over $2.5$\,GB of KV cache at 16K tokens and $10.2$\,GB at 64K tokens before model weights. Linear-time State Space Models (SSMs) such as Mamba~\cite{mamba1} and Mamba-2~\cite{mamba2} compress sequence history into a fixed-size recurrent state, eliminating KV-cache growth, yet Arora et al.~\cite{zoology} showed that attention-free architectures (evaluating H3, Hyena, RWKV, and BaseConv on Multi-Query Associative Recall, MQAR) degrade sharply on dense associative retrieval compared to attention.
+
+We investigate whether pairing Mamba-2 with an explicit, layer-parallel holographic memory closes this recall gap while keeping persistent state size strictly constant. Our architecture, \textbf{HoloMamba-X}, augments each Mamba-2 block with \texttt{FrequencyHRRMemory}, a unit-modulus frequency-domain Holographic Reduced Representation~\cite{plate1995} bank with $K{=}24$ slots of width $d_{\text{hrr}}{=}48$ ($72.00$\,KB total \texttt{complex64} state across 8 layers). Rather than storing one growing vector per token, bindings are superposed in phase space via element-wise complex multiplication without FFT/iFFT overhead, and forgetting is governed by a \textbf{write-coupled multi-timescale decay gate} that assigns fast working-memory timescales to a subset of slots and near-permanent timescales to the remainder.
+
+\paragraph{Related Work.}
+Our memory mechanism builds on Vector Symbolic Architectures~\cite{plate1995} and fast-weight associative memories, including Associative LSTM~\cite{assoc_lstm}, linear-attention fast-weight programmers~\cite{schlag2021}, and delta-rule sequence models such as DeltaNet~\cite{deltanet} and Gated DeltaNet~\cite{gated_deltanet}. Three recent works are especially relevant: (1)~\emph{HoloMambaRec}~\cite{holomambarec} combines circular-convolution HRR attribute embeddings with a shallow selective SSM for sequential recommendation, whereas HoloMamba-X embeds multi-timescale frequency-domain HRR in parallel with Mamba-2 inside every layer of an autoregressive language model; (2)~\emph{Kathleen Remembers}~\cite{kathleen2026} attaches a single-slot fixed-key HRR notebook with write-triggered forgetting to the output logits of a $0.2{-}3.4\text{M}$ recurrent trunk and notes slot-based geometries and larger scales as open directions; and (3)~\emph{Cartridges}~\cite{cartridges2025} introduced composable compressed KV-caches for Transformers trained offline via per-document gradient optimization (\emph{Self-Study}) and composed by concatenation, whereas our preliminary cartridge experiments encode unseen fact sets in a single forward pass (no gradient steps per new document) and merge two states by tensor addition at constant $72.00$\,KB size.
+
+\section{Architecture}
+
+\subsection{Dual-Stream Mamba-2 + Frequency HRR}
+Each \texttt{HoloMambaBlock} blends a Mamba-2 SSM mixer~\cite{mamba2} with a parallel \texttt{FrequencyHRRMemory} stream via a learned scalar gate $g = \sigma(w_{\text{gate}})$, optional local Sliding-Window Attention (SWA, $W{=}128$ on layers 3 and 7) with RoPE~\cite{rope}, and a SwiGLU~\cite{swiglu} MLP:
+\begin{equation}
+  x_{\text{out}} = x + g \odot \mathrm{SSM}(x) + (1 - g)\alpha_{\text{hrr}}\,\mathrm{HRR}(x).
+\end{equation}
+To prevent norm growth across long sequences, role and query keys lie strictly on the complex unit circle ($|z|=1$) across $K{=}24$ slots of width $d_{\text{hrr}}{=}48$:
+\begin{equation}
+  z_{\text{role}} = e^{i\theta_{\text{role}}(x)}, \quad z_{\text{query}} = e^{i(\theta_{\text{role}}(x) + \Delta\theta(x))}, \quad |z| = 1.
+\end{equation}
+We apply Bochner phase initialization with $\mathrm{std}(W_{\text{role}}) = 2.5/\sqrt{d_{\text{model}}}$ so unrelated keys spread across $[-\pi, \pi]$, and $\mathrm{std}(W_{\text{query}}) = 10^{-3}$ so $z_{\text{query}} \approx z_{\text{role}}$ at initialization. Binding pairs token $t{-}1$'s role with token $t$'s filler ($z_{\text{role}}(x_{t-1}) \odot v_{\text{filler}}(x_t)$), and readout unbinds via $\mathrm{Re}(M_t \odot \overline{z_{\text{query}}(x_t)})$ followed by learned slot attention, RMSNorm, and linear projection.
+
+\subsection{Write-Coupled Multi-Timescale Decay}
+Uncoupled per-token decay ($\lambda \approx 0.9275$ in our earlier \texttt{v2} ablation) attenuates stored bindings exponentially across distractor gaps ($\lambda^{160} = 5.9\times 10^{-6}$), reducing $S{=}4096$ MQAR accuracy to $0.8\%$. To preserve long-range bindings across filler spans while still allowing active slots to decay on writes, we couple forgetting to the novelty-gated write strength $w_{t,k} = (1 - \cos^2(x_{t-1}, x_t)) \cdot g_{\text{write}} \cdot g_{\text{erase}}$ with an explicit numerical floor at $0.10$:
+\begin{equation}
+\begin{aligned}
+  r_{t,k} &= \mathrm{softplus}\big(\mathrm{clamp}(p_{\text{decay}}(x_t)_k, -12, 4)\big), \\
+  \lambda_{t,k} &= \max\!\big(0.10,\; \exp(-w_{t,k}\, r_{t,k})\big),
+\end{aligned}
+\end{equation}
+\begin{equation}
+  M_t = \lambda_t \odot M_{t-1} + w_t \odot \big(z_{\text{role}}(x_{t-1}) \odot v_{\text{filler}}(x_t)\big).
+\end{equation}
+Log-spaced initial biases partition the $K{=}24$ slots into $6$ fast working-memory slots ($\mathrm{linspace}(0.0, -3.0)$) and $18$ slow associative slots ($\mathrm{linspace}(-7.0, -9.5)$). When $w_{t,k} \to 0$, $\lambda_{t,k} \to 1.0$, avoiding passive distractor decay. Parallel prefill uses a chunked log-space cumulative scan with $\text{chunk}{=}32$; the explicit $0.10$ floor bounds $|\log\text{-cum}| \le 32\ln 10 \approx 73.68 < 88.7$, preventing FP32 overflow. Single-token decoding uses an unpadded \texttt{if s == 1:} path with $<1.8\times 10^{-6}$ forward/step parity across all four \texttt{v3} models (and $1.07\times 10^{-6}$ on untied \textbf{B*}).
+
+\section{Experimental Setup \& Reproducibility}
+Our primary \texttt{v3} suite compares four $\sim$25M parameter-matched weight-tied variants ($\pm 1.82\%$, vocab size $50{,}257$, GPT-2 BPE via \texttt{tiktoken}) across seeds $\{42, 1337\}$ on Kaggle Tesla~T4 GPUs (FP16 AMP with \texttt{GradScaler}): \textbf{A}~RoPE Transformer ($25.46\text{M}$, 12L, $d_{\text{model}}{=}256$, $d_{\text{ff}}{=}1024$, 8 heads), \textbf{B}~Pure Mamba-2+SWA ($24.98\text{M}$, 8L, $d_{\text{ff}}{=}1280$, SWA $W{=}128$ on layers 3 and 7), \textbf{C}~HoloMamba No-Decay ($25.13\text{M}$, 8L, $d_{\text{ff}}{=}480$, $24\times 48$ HRR), and \textbf{D}~HoloMamba Multi-Timescale Decay ($25.18\text{M}$, 8L, $d_{\text{ff}}{=}480$, $24\times 48$ HRR). All \texttt{v3} models use \texttt{AdamW} ($\text{wd}{=}0.01$, gradient clip $1.0$, cosine decay to $0.1\times$ min LR).
+
+\paragraph{Task Protocols.}
+\textbf{Exp~1 (MQAR):} 128 keys + 128 values with random noise distractors. Models B--D train for $1{,}200$ steps ($\text{lr}{=}10^{-3}$, warmup $100$, $\text{bs}{=}16$ at $S \le 512$ and $8$ at $S{=}1024$) across a 3-stage curriculum ($S{=}128, \text{gap}{=}24$ with no overwrites $\to S{=}512, \text{gap}{=}160 \to S{=}1024, \text{gap}{=}160$, with 33\% single-update overwrite batches in stages 2--3). Evaluation uses $\text{gap}{=}160 > \text{SWA}{=}128$ across $S \in \{1024, 2048, 4096\} \times KV \in \{16, 32, 64, 128\}$ ($10$ batches/cell; $S{=}512$ evaluates $KV \in \{16, 32, 64\}$ since $4{\cdot}128 + 160 > 512$) plus 2-update overwrites ($S{=}2048, KV{=}32$, scored strictly on overwritten keys). Because \texttt{v3} \textbf{A} and \textbf{B} both tied \texttt{lm\_head} and scaled embeddings by $\sqrt{256}$, we ran dedicated \textbf{3-seed} $\{42, 1337, 2025\}$ untied RTX~5050 BF16 baselines for \emph{both} architectures: RoPE Transformers \textbf{A*$_{25\text{M}}$} ($24.81\text{M}$, 2L) and \textbf{A*$_{d256}$} ($27.83\text{M}$, 2L), and Pure Mamba-2+SWA \textbf{B*$_{8\text{L}}$} ($25.05\text{M}$, 8L, $d{=}192$, $d_{\text{ff}}{=}704$, SWA on layers 3 and 7) and \textbf{B*$_{2\text{L}}$} ($24.98\text{M}$, 2L, $d{=}224$, $d_{\text{ff}}{=}1152$, SWA on layer 1). All \textbf{A*} and \textbf{B*} models share identical untied \texttt{lm\_head}, $\text{embed\_scale}{=}1.0$, $0.02/\sqrt{2L}$ residual init, \texttt{AdamW}($\beta{=}(0.9, 0.98)$, $\text{lr}{=}5\times 10^{-4}$, $\text{wd}{=}0$, warmup $40$), and a 5-stage curriculum (max $3{,}700$ steps: $1{,}600$ at $S{=}64/KV{=}4$, $400$ at $S{=}64/KV{=}8$, $500$ at $S{=}128/KV{=}12$, $600$ at $S{=}512$, $600$ at $S{=}1024$; early stage advance at $>97\%$ EMA accuracy, with $\text{gap}{=}160$ and overwrite batches in the $S{=}512/1024$ stages).
+\textbf{Exp~2 (LM, Passkey \& Serving):} $1{,}500$ steps ($S{=}512$, $\text{bs}{=}8$, grad accum $4$, $\text{lr}{=}6\times 10^{-4}$) on TinyStories~\cite{tinystories} with a $15\%$ short-context ($S \le 512$) 3-digit single-token passkey mix (405 keys, chance $0.25\%$). Validation PPL is measured on pure held-out TinyStories ($32$ batches); passkey extrapolation evaluates $25$ trials/length/seed ($50$ trials/length across 2 seeds; $5$ depths $\in [0.1, 0.9]$) at $S \in \{512, 1024, 2048, 4096, 8192\}$, comparing against 12L \textbf{A} (not \textbf{A*}). Serving efficiency measures persistent state cache (MB), steady decode VRAM, and throughput at $\text{bs}{=}4$ over $32$ decode steps.
+\textbf{Exp~3 (Cartridges):} $200$ disjoint train entities and $20{+}20$ strictly unseen test entities paired with 3-digit codes. Pretrained \texttt{embed} and \texttt{lm\_head} stay frozen while internal HRR/block projections align using \texttt{final\_norm=4.0}, \texttt{stream\_gate=-1.5}, \texttt{hrr\_scale=1.0}, \texttt{hrr\_reinit=True}, 1-token delimiters (\texttt{[FACT, e, c]}/\texttt{[Q, e]}), and all-$K$ query batching ($350$ steps, $\text{lr}{=}3.5\times 10^{-3}$, $\text{wd}{=}0.01$, warmup $25$, cosine floor $0.05$, $\text{bs}{=}4$, single seed~1337).
+
+\begin{table*}[t]
+\centering
+\caption{25M-Scale Benchmark (mean $\pm$ std). \texttt{v3} models (A--D) use 2 seeds $\{42, 1337\}$ on Tesla~T4 FP16 ($\text{bs}{=}4$ serving at $S{=}8{,}192$). Untied MQAR baselines (\textbf{A*$_{25\text{M}}$}, \textbf{A*$_{d256}$}, \textbf{B*$_{8\text{L}}$}, \textbf{B*$_{2\text{L}}$}) use 3 seeds $\{42, 1337, 2025\}$ on RTX~5050 BF16. MQAR columns average over the identical $KV \in \{16, 32, 64, 128\}$ grid. Exp~2 PPL and Passkey compare against 12L \textbf{A} (not \textbf{A*}); separate \texttt{v2} pure TinyStories PPL is reported in Section~4.2.}
+\label{tab:main25m}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{Model Variant} & \textbf{Params} & \textbf{MQAR $1024$} & \textbf{MQAR $2048$} & \textbf{MQAR $4096$} & \textbf{Overwrite} & \textbf{v3 PPL} & \textbf{Passkey $8\text{K}$} & \textbf{Cache ($8\text{K}$)} & \textbf{tok/s} \\
+\midrule
+A*$_{25\text{M}}$: RoPE 2L untied (3s) & 24.81M & \textbf{99.80$\pm$0.15\%} & $20.92\pm 4.19\%$ & $2.57\pm 1.50\%$ & $16.87\pm 4.96\%$ & --- & --- & --- & --- \\
+A*$_{d256}$: RoPE 2L untied (3s) & 27.83M & $99.76\pm 0.13\%$ & $34.02\pm 2.77\%$ & $2.29\pm 0.61\%$ & $29.06\pm 4.19\%$ & --- & --- & --- & --- \\
+B*$_{8\text{L}}$: Mamba-2+SWA 8L untied (3s) & 25.05M & $1.61\pm 1.41\%$ & $1.61\pm 1.42\%$ & $1.38\pm 0.96\%$ & $1.41\pm 1.36\%$ & --- & --- & --- & --- \\
+B*$_{2\text{L}}$: Mamba-2+SWA 2L untied (3s) & 24.98M & $0.84\pm 0.07\%$ & $0.84\pm 0.15\%$ & $0.84\pm 0.03\%$ & $0.78\pm 0.27\%$ & --- & --- & --- & --- \\
+\midrule
+A: Transformer 12L tied (failed MQAR) & 25.46M & $2.96\pm 0.15\%$ & $2.71\pm 0.13\%$ & $2.73\pm 0.24\%$ & $3.28\pm 0.44\%$ & \textbf{9.03$\pm$0.07} & $0.0\pm 0.0\%$ & $384.00$\,MB & $244.7$ \\
+B: Pure Mamba-2 + SWA (tied) & 24.98M & $0.86\pm 0.19\%$ & $1.05\pm 0.22\%$ & $0.86\pm 0.03\%$ & $0.63\pm 0.22\%$ & $9.24\pm 0.01$ & $2.0\pm 2.8\%$ & \textbf{2.28\,MB} & \textbf{253.8} \\
+C: HoloMamba (No Decay) & 25.13M & $87.03\pm 0.28\%$ & \textbf{86.77$\pm$0.54\%} & \textbf{86.35$\pm$0.04\%} & \textbf{29.77$\pm$0.55\%} & $9.69\pm 0.07$ & $0.0\pm 0.0\%$ & $2.88$\,MB & $140.2$ \\
+D: HoloMamba (Decay) & 25.18M & $84.09\pm 0.51\%$ & $83.50\pm 0.41\%$ & $83.59\pm 0.81\%$ & $25.00\pm 1.54\%$ & $9.72\pm 0.08$ & \textbf{34.0$\pm$36.8\%} & $2.88$\,MB & $132.4$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.73\textwidth]{figures/plot1_mqar_accuracy.png}
+  \caption{Exp~1: (a) Like-for-like MQAR length extrapolation across $S \in \{1{,}024, 2{,}048, 4{,}096\}$ averaged over the identical $KV \in \{16, 32, 64, 128\}$ grid (mean $\pm$ std), comparing 3-seed untied RoPE Transformers (\textbf{A*$_{25\text{M}}$}, \textbf{A*$_{d256}$}) and 3-seed untied Pure Mamba-2+SWA (\textbf{B*$_{8\text{L}}$}, \textbf{B*$_{2\text{L}}$}) against HoloMamba-X (\textbf{C}, \textbf{D}); (b) $S{=}4{,}096$ capacity sweep across $KV{=}16 \rightarrow 128$.}
+  \label{fig:mqar}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.73\textwidth]{figures/plot2_vram_throughput.png}
+  \caption{Exp~2: Multi-stream ($\text{bs}{=}4$) persistent KV/recurrent state footprint and decode throughput from $512 \rightarrow 8{,}192$ tokens on Tesla~T4.}
+  \label{fig:eff}
+\end{figure*}
+
+\section{25M Benchmark Results}
+
+\subsection{Exp 1: Long-Range \& Overwrite MQAR}
+\autoref{tab:main25m} and \autoref{fig:mqar} summarize Exp~1. Diagnostic ablations isolated three causes behind the original 12L Transformer failure (\textbf{A}, $2.73\%$): (1)~\texttt{v3} scaled embeddings by $\sqrt{256}{=}16$ without $0.02/\sqrt{2L}$ residual scaling; (2)~tying \texttt{lm\_head.weight = embed.weight} over $50{,}257$ classes applies negative softmax gradients every step to the 128 key tokens (never targets in $y$), pinning even a corrected 12L tied model ($\text{embed\_scale}{=}1.0$, $2{,}000$ steps) at uniform guessing ($8.6\%$ on $S{=}128, KV{=}12$); and (3)~deep untied Transformers ($10\text{L}\ d_{192}$, $51.9\%$; $4\text{L}\ d_{224}$, $50.8\%$) stalled on the Stage-1 $S{=}64/KV{=}4$ set-exclusion plateau ($H_4/4 = 52.1\%$). By contrast, 2-layer untied RoPE Transformers solve $S \le 1{,}024$ cleanly across all 3 seeds: \textbf{A*$_{25\text{M}}$} reaches $99.23 \pm 1.05\%$ ($S{=}512$) and $99.80 \pm 0.15\%$ ($S{=}1{,}024$), and \textbf{A*$_{d256}$} reaches $99.10 \pm 1.21\%$ and $99.76 \pm 0.13\%$. At $S{=}1{,}024$, the untied Transformers outperform both HRR variants ($99.8\%$ vs.\ $87.0\%$ and $84.1\%$). Beyond the training window, however, RoPE extrapolation collapses sharply: \textbf{A*$_{25\text{M}}$} drops to $20.92 \pm 4.19\%$ ($S{=}2{,}048$) and $2.57 \pm 1.50\%$ ($S{=}4{,}096$; $5.62/2.45/1.35/0.85\%$ across $KV{=}16..128$), while \textbf{A*$_{d256}$} drops to $34.02 \pm 2.77\%$ and $2.29 \pm 0.61\%$.
+
+Crucially, applying the exact same untied fixes, optimizer, and 5-stage curriculum ($3{,}700$ steps) to Pure Mamba-2+SWA shows that Pure Mamba-2+SWA still fails to converge under this recipe: inside its $W{=}128$ sliding window ($S \le 128$, where \textbf{A*} exceeds $97\%$), \textbf{B*$_{8\text{L}}$} reaches only $8.9\%{-}12.7\%$ EMA accuracy (loss $4.26 < \ln 128$), and once the distractor gap exceeds $W{=}128$ ($\text{gap}{=}160$ at $S \ge 512$), \textbf{B*$_{8\text{L}}$} collapses to $1.55 \pm 1.28\%$ ($S{=}512$), $1.61 \pm 1.41\%$ ($S{=}1{,}024$), $1.61 \pm 1.42\%$ ($S{=}2{,}048$), and $1.38 \pm 0.96\%$ ($S{=}4{,}096$), while \textbf{B*$_{2\text{L}}$} stays at chance ($0.80\%{-}0.84\%$).
+
+Both holographic variants extrapolate across $4\times$ length with virtually zero degradation. Over the like-for-like $KV \in \{16, 32, 64\}$ subset, \textbf{C} holds $95.26\% \to 95.32\% \to 95.14\% \to 94.94\%$ across $S{=}512 \to 4{,}096$, and \textbf{D} holds $93.47\% \to 93.65\% \to 93.20\% \to 93.03\%$. Across the full $KV \in \{16, 32, 64, 128\}$ grid at $S{=}4{,}096$, \textbf{C} achieves \textbf{86.35 $\pm$ 0.04\%} ($100.00 / 98.12 / 86.68 / 60.58\%$) and \textbf{D} achieves \textbf{83.59 $\pm$ 0.81\%} ($99.69 / 96.88 / 82.54 / 55.25\%$). Notably, \textbf{C} outperforms \textbf{D} on static MQAR at every KV count and on 2-update overwrites ($29.77 \pm 0.55\%$ vs.\ $25.00 \pm 1.54\%$; \textbf{A*$_{25\text{M}}$}: $16.87 \pm 4.96\%$; \textbf{A*$_{d256}$}: $29.06 \pm 4.19\%$; \textbf{B*$_{8\text{L}}$}: $1.41 \pm 1.36\%$). Both C and D remain near the $\sim 1/3$ additive superposition floor when three values share one key, motivating key-addressed delta-rule erasure~\cite{deltanet,gated_deltanet} in future work.
+
+\subsection{Exp 2: Perplexity, Passkey Extrapolation \& Efficiency}
+In \texttt{v3} ($15\%$ passkey mix, $d_{\text{ff}}{=}480$ on C/D), validation perplexity on held-out TinyStories is lowest for 12L \textbf{A} ($9.028 \pm 0.071$) and \textbf{B} ($9.241 \pm 0.010$), and higher for \textbf{C} ($9.689 \pm 0.069$) and \textbf{D} ($9.721 \pm 0.077$). For completeness, in our separate \texttt{v2} run trained on $100\%$ pure TinyStories ($24.78\text{M}$ train / $500\text{K}$ val tokens, $\text{bs}{=}16$, accum $2$, wider $d_{\text{ff}}{=}896$, uncoupled decay), \texttt{v2} \textbf{D} reached $8.580 \pm 0.071$ ($8.53/8.63$) vs.\ \textbf{A} $8.625 \pm 0.050$ ($8.59/8.66$), \textbf{C} $8.650 \pm 0.057$ ($8.61/8.69$), and \textbf{B} $8.880 \pm 0.071$ ($8.83/8.93$), though that uncoupled \texttt{v2} variant scored only $0.8\%$ on 4K MQAR.
+
+On zero-shot passkey extrapolation ($S{=}1{,}024{-}8{,}192$, $25$ trials/length/seed; \autoref{fig:passkey}), \textbf{D} averages $51.0 \pm 49.5\%$ across $1{,}024{-}8{,}192$ ($56.0 / 56.0 / 58.0 / 34.0\%$ at $1\text{K}/2\text{K}/4\text{K}/8\text{K}$) versus $25.5 \pm 2.1\%$ for 12L \textbf{A} ($64.0 / 26.0 / 12.0 / 0.0\%$), $8.0\%$ for \textbf{C} ($18.0 / 10.0 / 4.0 / 0.0\%$), and $0.5\%$ for \textbf{B} ($0.0 / 0.0 / 0.0 / 2.0\%$). However, results depend strongly on the seed: on seed~1337, \textbf{D} scores $100\% \rightarrow 96\% \rightarrow 96\% \rightarrow 92\% \rightarrow 60\%$ ($86.0\%$ extrapolated mean vs.\ \textbf{A}'s $27.0\%$), whereas on seed~42 \textbf{D} drops to $24\% \rightarrow 16\% \rightarrow 16\% \rightarrow 24\% \rightarrow 8\%$ ($16.0\%$ vs.\ \textbf{A}'s $24.0\%$). On 2-seed means, \textbf{A} still beats \textbf{D} at $S{=}512$ ($96.0 \pm 5.7\%$ vs.\ $62.0 \pm 53.7\%$) and $S{=}1{,}024$ ($64.0 \pm 5.7\%$ vs.\ $56.0 \pm 56.6\%$). We hypothesize this instability stems from unnormalized sparse passkey loss ($4$ supervised tokens vs.\ $512$ LM tokens per sequence).
+
+At multi-stream serving ($\text{bs}{=}4, S{=}8{,}192$; \autoref{fig:eff}), \textbf{D} maintains a flat \textbf{2.88\,MB} state ($133.3\times$ smaller than \textbf{A}'s $384.00$\,MB KV cache; $844.33$\,MB vs.\ $1{,}277.04$\,MB peak VRAM). However, \textbf{D} is the slowest decoder at 25M ($132.44 \pm 1.64$\,tok/s vs.\ $140.21 \pm 2.04$ for \textbf{C}, $244.65 \pm 1.90$ for \textbf{A}, and $253.78 \pm 2.14$ for \textbf{B}) due to unfused complex HRR operations, though the \texttt{if s == 1:} path delivers a $3.92\times$ speedup over our unoptimized \texttt{v2} implementation ($33.81$\,tok/s).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.73\textwidth]{figures/plot3_passkey_heatmap.png}
+  \caption{Exp~2: Zero-shot passkey retrieval heatmap across context lengths $512 \rightarrow 8{,}192$ (trained strictly $\le 512$, 25 trials/length/seed, 2-seed mean). Model~D averages $34.0 \pm 36.8\%$ at $8{,}192$ ($60\%$ on seed~1337, $8\%$ on seed~42) while 12L Transformer drops to $0.0\%$.}
+  \label{fig:passkey}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.73\textwidth]{figures/plot4_cartridge_recall_clean.png}
+  \caption{Exp~3: Preliminary single-seed ($1337$) unseen $72.00$\,KB cartridge recall under RTX~5050 FP32 vs.\ Kaggle T4 FP16 (kept strictly separate), alongside T4 query prefill latency ($-21.7\%$ to $-24.1\%$ vs.\ 120-token prompt, excluding one-time cartridge encoding).}
+  \label{fig:cart}
+\end{figure*}
+
+\subsection{Exp 3: Preliminary Composable 72\,KB Cartridges}
+\autoref{fig:cart} and \autoref{tab:exp3} report a preliminary single-seed ($1337$) study on strictly unseen GPT-2 entities ($20{+}20$ facts, chance $0.25\%$) encoded in a single forward pass (no gradient steps per new document) after task-specific reader alignment. Because RTX~5050 FP32 and Kaggle T4 AMP-FP16 runs differ in precision and hardware, we report each run's accuracy and latency strictly separately. Query latency is timed with \texttt{torch.cuda.synchronize()} around each query forward pass (no separate warmup loop) and excludes the one-time cartridge encoding pass; higher absolute RTX~5050 times ($241{-}321$\,ms vs.\ $36{-}47$\,ms on Linux T4) reflect uncompiled FP32 execution and Windows WDDM kernel-launch overhead. Under RTX~5050 FP32, recall reaches \textbf{100.0\%} (Single~A), \textbf{100.0\%} (Single~B), and \textbf{85.0\%} (Merged A+B, $34/40$ facts---comparable to 120-token in-context prompting at $82.5\%$, $33/40$), reducing prefill latency by $19.4\%{-}24.9\%$ ($241.34{-}259.07$\,ms vs.\ $321.26$\,ms). Under un-cooled Kaggle T4 AMP-FP16 ($186.31$\,MB peak VRAM), recall drops to $50.0\% / 30.0\% / 35.0\%$ while reducing latency by $21.7\%{-}24.1\%$ ($36.04{-}37.17$\,ms vs.\ $47.47$\,ms). Because Model~D uses order-dependent decay, additive merging $\mathbf{M}_A + \mathbf{M}_B$ is an approximate superposition rather than exact equivalence to reading A followed by B.
+
+\begin{table}[h]
+\centering
+\caption{Exp~3 unseen $72.00$\,KB cartridge recall \& query latency (single seed~1337; RTX FP32 and T4 AMP-FP16 reported separately; T4 peak VRAM $186.31$\,MB; excludes one-time cartridge encoding).}
+\label{tab:exp3}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Condition (72.0\,KB)} & \textbf{Prompt} & \textbf{RTX FP32} & \textbf{RTX ms} & \textbf{T4 FP16} & \textbf{T4 ms} \\
+\midrule
+Zero-Shot & 0 & $0.0\%$ & $280.12$ & $0.0\%$ & $37.03$ \\
+In-Context (40 facts) & 120 & $82.5\%$ & $321.26$ & $37.5\%$ & $47.47$ \\
+Single Cart A (20) & \textbf{0} & \textbf{100.0\%} & \textbf{241.34} & \textbf{50.0\%} & \textbf{36.04} \\
+Single Cart B (20) & \textbf{0} & \textbf{100.0\%} & $259.07$ & $30.0\%$ & $36.10$ \\
+Merged A+B (40) & \textbf{0} & \textbf{85.0\%} & $253.35$ & $35.0\%$ & $37.17$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{1.47B Edge Memory \& Speed Benchmark}
+To verify constant-memory streaming at larger scale on an 8\,GB RTX~5050 laptop GPU, we benchmarked a 1.466B zero-attention BitNet b1.58~\cite{bitnet} prototype ($d_{\text{model}}{=}2048$, 40 effective layers, 64 HRR slots, $578.93$\,MB packed disk size) with CUDA-Graph capture (\autoref{tab:proto15b}). This section evaluates \textbf{memory footprint and decode speed only, not language quality}. Across $512 \rightarrow 16{,}384$ tokens, the recurrent state remains invariant at \textbf{14.53\,MB} ($0.00$\,MB growth): in BF16 mode, steady allocated VRAM is $2{,}830.2$\,MB at $31.73{-}32.76$\,tok/s; in packed 2-bit LUT mode (measured only at $512{-}1{,}024$ tokens), VRAM drops to $924.3$\,MB flat at $6.21$\,tok/s.
+
+\begin{table}[h]
+\centering
+\caption{1.47B prototype RTX~5050 CUDA-Graph streaming benchmark (speed \& memory only; 2-bit LUT measured at $512{-}1{,}024$ tokens only).}
+\label{tab:proto15b}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Mode / Context} & \textbf{Alloc (MB)} & \textbf{Cache (MB)} & \textbf{tok/s} & \textbf{40L GQA-8 KV (comp.)} \\
+\midrule
+BF16 ($512$) & $2{,}830.2$ & $14.53$ & $31.73$ & $80.0$\,MB \\
+BF16 ($2{,}048$) & $2{,}830.2$ & $14.53$ & $31.97$ & $320.0$\,MB \\
+BF16 ($8{,}192$) & $2{,}830.2$ & $14.53$ & $32.29$ & $1{,}280.0$\,MB \\
+BF16 ($16{,}384$) & $2{,}830.2$ & $14.53$ & $32.76$ & $2{,}560.0$\,MB \\
+Packed 2-bit LUT ($512{-}1024$) & $924.3$ & $14.53$ & $6.21$ & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Limitations \& Future Work}
+Five clear limitations remain: (1)~the \textbf{A*} and \textbf{B*} untied baselines differ from \texttt{v3} B--D in depth, optimizer, and curriculum, and we did not test a Transformer trained at longer lengths or with a length-extrapolation method; (2)~our \texttt{v3} study uses 2 seeds (3 seeds for \textbf{A*}/\textbf{B*}, 1 seed for Exp~3) and exhibits high passkey seed variance, requiring $\ge 5$ seeds and normalized sparse passkey loss in future work; (3)~additive HRR updates saturate near $\sim 1/3$ on multi-update overwrites and lag No-Decay \textbf{C} on static MQAR, motivating key-addressed delta-rule erasure~\cite{deltanet,gated_deltanet} and direct comparisons against Gated DeltaNet; (4)~unfused HRR operations make Model~D slower than Pure Mamba-2 ($132.4$ vs.\ $253.8$\,tok/s), requiring fused Triton/CUDA kernels; and (5)~closing the joint-training perplexity gap at larger token budgets without shrinking MLP width.
+
+{\footnotesize
+\begin{thebibliography}{15}
+\setlength{\itemsep}{0.4pt}\setlength{\parskip}{0pt}
+\bibitem{mamba1} A. Gu and T. Dao, ``Mamba: Linear-Time Sequence Modeling with Selective State Spaces,'' \emph{arXiv:2312.00752}, 2023.
+\bibitem{mamba2} T. Dao and A. Gu, ``Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality,'' \emph{arXiv:2405.21060}, 2024.
+\bibitem{zoology} S. Arora et al., ``Zoology: Measuring and Improving Recall in Efficient Language Models,'' \emph{arXiv:2312.04927}, 2023.
+\bibitem{bitnet} S. Ma et al., ``The Era of 1-bit LLMs: All Large Language Models are in 1.58 Bits,'' \emph{arXiv:2402.17764}, 2024.
+\bibitem{plate1995} T. A. Plate, ``Holographic Reduced Representations,'' \emph{IEEE Trans.\ Neural Networks}, vol.~6, no.~3, pp.~623--641, 1995.
+\bibitem{assoc_lstm} I. Danihelka, G. Wayne, B. Uria, N. Kalchbrenner, and A. Graves, ``Associative Long Short-Term Memory,'' \emph{ICML / arXiv:1602.03032}, 2016.
+\bibitem{schlag2021} I. Schlag, K. Irie, and J. Schmidhuber, ``Linear Transformers Are Secretly Fast Weight Programmers,'' \emph{ICML / arXiv:2102.11174}, 2021.
+\bibitem{deltanet} S. Yang, B. Wang, Y. Zhang, Y. Shen, and Y. Kim, ``Parallelizing Linear Transformers with the Delta Rule over Sequence Length,'' \emph{NeurIPS / arXiv:2406.06484}, 2024.
+\bibitem{gated_deltanet} S. Yang, J. Kautz, and A. Hatamizadeh, ``Gated Delta Networks: Improving Mamba2 with Delta Rule,'' \emph{arXiv:2412.06464}, 2024.
+\bibitem{rope} J. Su, Y. Lu, S. Pan, A. Murtadha, B. Wen, and Y. Liu, ``RoFormer: Enhanced Transformer with Rotary Position Embedding,'' \emph{arXiv:2104.09864}, 2021.
+\bibitem{swiglu} N. Shazeer, ``GLU Variants Improve Transformer,'' \emph{arXiv:2002.05202}, 2020.
+\bibitem{tinystories} R. Eldan and Y. Li, ``TinyStories: How Small Can Language Models Be and Still Speak Coherent English?'' \emph{arXiv:2305.07759}, 2023.
+\bibitem{cartridges2025} S. Eyuboglu et al., ``Cartridges: Lightweight and General-Purpose Long Context Representations via Self-Study,'' \emph{arXiv:2506.06266}, 2025.
+\bibitem{kathleen2026} G. Fountzoulas, ``Kathleen Remembers: Length-Invariant One-Shot Recall Without Attention,'' \emph{arXiv:2608.30376}, 2026.
+\bibitem{holomambarec} A. Parthasarathy et al., ``Scalable Sequential Recommendation under Latency and Memory Constraints,'' \emph{arXiv:2601.08360}, 2026.
+\end{thebibliography}
+}
+
+\end{document}
