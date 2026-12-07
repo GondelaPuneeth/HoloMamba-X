@@ -1,9 +1,12 @@
 # HoloMamba-X: Multi-Timescale Frequency-Domain Holographic State Space Models for Constant-Size Associative Memory
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24947248.svg)](https://doi.org/10.5281/zenodo.24947248)
+
 Official code, notebooks, LaTeX source, and verified experimental logs for **HoloMamba-X** (Gondela Puneeth, 2026).
 
 > **Paper PDF:** [`paper/holomambax_research_paper_final.pdf`](paper/holomambax_research_paper_final.pdf)  
-> **LaTeX Source:** [`paper/main.tex`](paper/main.tex)
+> **LaTeX Source:** [`paper/main.tex`](paper/main.tex)  
+> **Zenodo DOI:** [`10.5281/zenodo.24947248`](https://doi.org/10.5281/zenodo.24947248)
 
 ---
 
@@ -121,10 +124,14 @@ Kaggle T4 notebooks can be opened and re-run end-to-end from [`notebooks/hmv3_ma
 ## Citation
 
 ```bibtex
-@misc{puneeth2026holomambax,
-  title  = {HoloMamba-X: Multi-Timescale Frequency-Domain Holographic State Space Models for Constant-Size Associative Memory},
-  author = {Puneeth, Gondela},
-  year   = {2026},
-  howpublished = {\url{https://github.com/GondelaPuneeth/HoloMamba-X}}
+@misc{gondela2026holomambax,
+  author       = {Gondela, Puneeth},
+  title        = {{HoloMamba-X: Multi-Timescale Frequency-Domain Holographic State Space Models for Constant-Size Associative Memory}},
+  month        = dec,
+  year         = 2026,
+  publisher    = {Zenodo},
+  version      = {v1.0},
+  doi          = {10.5281/zenodo.24947248},
+  url          = {https://doi.org/10.5281/zenodo.24947248}
 }
 ```
