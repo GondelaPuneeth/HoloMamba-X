@@ -90,7 +90,7 @@ RTX 5050 FP32 and Kaggle T4 AMP-FP16 are reported strictly separately (20+20 str
 │   ├── diag_fp32_exp3.py                     # RTX 5050 FP32 cartridge verification (seed=1337)
 │   ├── proof_o1_vram_sweep.py                # 1.47B CUDA-Graph O(1) memory sweep runner
 │   ├── run_packed_inference.py               # Packed 2-bit LUT + BF16 inference runner
-│   └── src/                                  # Modular HoloMamba-X / BitNet layers & trainers
+│   └── src/                                  # Core HoloMamba-X / BitNet b1.58 layers & LM
 └── results/
     ├── v3/                                   # Kaggle T4 JSON/CSV logs & param counts
     └── rtx5050/                              # RTX 5050 JSON summaries, Exp 3 FP32 log, verified metrics
